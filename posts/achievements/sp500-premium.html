@@ -22,8 +22,10 @@
             <p><strong>跟踪范围（5 只）：</strong>513500 博时、159612 国泰、159655 华夏、513650 南方、161125 易方达 LOF。</p>
             <p><strong>数据流：</strong>纯浏览器端秒级计算，无服务端——场内行情走东方财富 push2（3 秒）并以腾讯行情兜底，ES 期货走腾讯（10 秒）并以 Yahoo 兜底，标普现货日线 5 分钟一次，官方净值 5 分钟一次；另由 GitHub Actions 每 5 分钟抓一份数据快照，用于与 HaoETF 对照。</p>
             <p><strong>一个容易被忽略的细节：</strong>仓位（真实持仓比例）不是假设值，而是由各基金净值日涨跌对指数日涨跌做<strong>带截距 OLS 回归</strong>估算——只取指数波动 ≥0.5% 的交易日，因为小波动日会被管理费、汇兑、申赎冲击污染。实测不同阈值下斜率落在 0.87 / 0.93 / 0.96，与 HaoETF 移动平均估算的 94%–95% 互证。页面滑块可在 85%–100% 之间做敏感性测算。</p>
-            <p>仓库：<a href="https://github.com/SayangChun/sp500-premium" target="_blank" rel="noopener noreferrer">github.com/SayangChun/sp500-premium</a></p>
-            <p class="ai-note">说明：项目说明根据仓库 README 与 2026-10 提交记录由 AI 整理扩写；后续以仓库正文为准。本项目仅做数据展示与口径研究，不构成投资建议——溢价率会随额度、情绪、指数波动快速变化，交易前请以基金公司公告与实时行情为准。</p>
+            <p><strong>静态站已上线：</strong><a href="https://sayangchun.github.io/sp500-premium/" target="_blank" rel="noopener noreferrer">sayangchun.github.io/sp500-premium</a>。从 2026-10-29 起，Actions 每 5 分钟抓一次场内行情、ES 期货、官方净值与 HaoETF 对照数据，回写 <code>data/sp500.json</code> 快照；另附 <code>docs/platform-survey.html</code>，把「券商 App 的 T-1 净值口径」与「交易所 IOPV 口径」的差异逐平台列清。停牌期间现价固定、成交额为 0，页面会标注「停牌中」。</p>
+            <p>在线看板：<a href="https://sayangchun.github.io/sp500-premium/" target="_blank" rel="noopener noreferrer">sayangchun.github.io/sp500-premium</a><br>
+            仓库：<a href="https://github.com/SayangChun/sp500-premium" target="_blank" rel="noopener noreferrer">github.com/SayangChun/sp500-premium</a></p>
+            <p class="ai-note">说明：项目说明根据仓库 README 与 2026-10～11 提交、自动快照记录由 AI 整理扩写；后续以仓库正文为准。本项目仅做数据展示与口径研究，不构成投资建议——溢价率会随额度、情绪、指数波动快速变化，交易前请以基金公司公告与实时行情为准。</p>
         </div>
     </div>
 </body>

@@ -15,8 +15,9 @@
         <div class="skills-box">
             <span class="skills-box-title">本站子站 · 挂在这个域名下，点开即用</span>
             <ul class="skills-list">
-                <li><strong><a href="https://sayangchun.github.io/FIRE-Progress/">FIRE 进度看板</a>：</strong>比特币 + 标普500 + 纳指100 三项资产的 FIRE 进度、收益曲线与生活规划，每日自动更新。</li>
+                <li><strong><a href="https://sayangchun.github.io/FIRE-Progress/">FIRE 进度看板</a>：</strong>三个门槛与四类资产的 FIRE 进度、收益曲线与生活规划，每小时自动更新。</li>
                 <li><strong><a href="https://sayangchun.github.io/sp500-dca/">标普500 定投看板</a>：</strong>每日定投的净值、份额、盈亏与累计曲线，按境内基金实际开放申购口径计算。</li>
+                <li><strong><a href="https://sayangchun.github.io/sp500-premium/">标普500 真实溢价率</a>：</strong>用期货补齐 QDII 净值时差的 5 只场内基金溢价看板，数据每 5 分钟自动回写。</li>
                 <li><strong><a href="https://sayangchun.github.io/ahr999-3D/">ahr999-3D</a>：</strong>2026 重拟合 ahr999 指标的实时可视化，纯客户端计算，服务「定投 / 屏蔽噪音」。</li>
             </ul>
         </div>
@@ -27,7 +28,7 @@
                 <span class="entry-date">2026年10月</span>
             </div>
             <div class="entry-content">
-                <p>把「离 FIRE 还有多远」做成每天自动更新的看板：统计比特币、标普500基金与纳指100基金三项<strong>长期不动用</strong>资产，Actions 每小时轮询持仓来源与行情，回写 README 并生成静态页。目标是<strong>咖啡师 FIRE</strong> 口径——「（月开销 − 兼职净收入）× 12 ÷ 提取率」，兼职净收入 ¥723/月抵扣后组合只需覆盖 ¥738/月，目标 ¥205,953.49；当前资产 ¥20,125.39、完成度 <strong>9.772%</strong>。另有<strong>两段式路线</strong>（牡丹江独立期 → 北京家庭期）与五份配套文档。</p>
+                <p>把「离 FIRE 还有多远」做成每小时自动更新的看板。<strong>2026-11-13 清仓比特币后分子重构</strong>：现计入标普500基金、纳指100基金、稳定币与人民币活钱四项，比特币行情源停用。现在并列给三个门槛——<strong>出发门槛 ¥54,113</strong>（主进度，完成度 <strong>46.604%</strong>）、咖啡师 FIRE ¥180,837.21（13.946%）、完全 FIRE ¥382,604.65（6.591%）；当前资产 <strong>¥25,218.89</strong>，月开销 ¥1,371（15 项，房租按含取暖与物业的全包价）。另有两段式路线、五份配套文档与一份变更归档。</p>
             </div>
         </div>
 
@@ -37,7 +38,7 @@
                 <span class="entry-date">2026年10月</span>
             </div>
             <div class="entry-content">
-                <p>只看标普500指数的场内基金<strong>真实溢价率</strong>看板。QDII 净值按美股交易日披露、次日晚间才公布，而 A 股白天先交易——券商 App 的「溢价率」拿今天场内价除以昨晚净值，隔夜美股涨跌完全没算进去。项目用<strong>标普500期货</strong>把这段时差补上（隔夜段走现货日线、今日段走 E-mini 期货），实测与 HaoETF 官方口径误差 ≤0.1%。跟踪 5 只 ETF / LOF，纯浏览器端秒级计算，无服务端。</p>
+                <p>只看标普500指数的场内基金<strong>真实溢价率</strong>看板。QDII 净值按美股交易日披露、次日晚间才公布，而 A 股白天先交易——券商 App 的「溢价率」拿今天场内价除以昨晚净值，隔夜美股涨跌完全没算进去。项目用<strong>标普500期货</strong>把这段时差补上（隔夜段走现货日线、今日段走 E-mini 期货），实测与 HaoETF 官方口径误差 ≤0.1%。跟踪 5 只 ETF / LOF，纯浏览器端秒级计算、无服务端；数据快照由 Actions 每 5 分钟回写，另附平台口径调研报告。<strong>静态站已上线</strong>。</p>
             </div>
         </div>
 
@@ -47,7 +48,17 @@
                 <span class="entry-date">2026年10月</span>
             </div>
             <div class="entry-content">
-                <p>让 Edge 书签<strong>在新标签页打开、当前页不被覆盖</strong>的浏览器扩展：复刻一个闭源插件（2.1 万+ 用户）并修掉它的问题，补上覆盖空白新标签页、自定义空白页正则、中键不多开、卸载安全等能力。技术核心是 MV3 的 Service Worker 30 秒空闲回收——点书签时冷启动会让导航先提交，项目用<strong>三层防线</strong>（alarms 保活 / 零 await 热路径 / 冷路径走 bfcache）解决「点书签导致当前页刷新」。</p>
+                <p>让 Edge 书签<strong>在新标签页打开、当前页不被覆盖</strong>的浏览器扩展：复刻一个闭源插件（2.1 万+ 用户）并修掉它的问题，补上覆盖空白新标签页、中键不多开、卸载安全等能力。技术核心是 MV3 的 Service Worker 30 秒空闲回收——点书签时冷启动会让导航先提交，项目用<strong>三层防线</strong>（保活 / 零 await 热路径 / 冷路径走 bfcache）解决「点书签导致当前页刷新」。<strong>v0.3.x</strong> 又加了触控板捏合局部放大，并修掉「点书签打断直播播放」。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <a class="entry-title" href="posts/achievements/reading.html">Reading · 阅读记录自动同步</a>
+                <span class="entry-date">2026年11月</span>
+            </div>
+            <div class="entry-content">
+                <p>把私有读书记录仓库里的书架<strong>每日自动同步</strong>成公开 README：封面墙、书目表与折叠书评，只展示已读，在读 / 想读 / 弃读的 23 本移到 <code>SHELF.md</code>。生成器适配 frontmatter 与按目录存放的 Markdown；源库不可达时安全跳过同步，不覆盖已有内容。当前 <strong>6 本已读、4 篇书评、累计约 40 小时</strong>。</p>
             </div>
         </div>
 
@@ -57,7 +68,7 @@
                 <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>把境内跟踪标普500的 10 只标的从中期报告穿透出「真实参与率 / 加权综合费率 / 场内溢价」，再做五维加权打分。2026-10-22 滚动更新后：<strong>博时 ETF 登顶</strong>（89.70），华夏从第 1 掉到第 4（91.04 → 74.14）；四只场内 ETF 溢价扩大到 <strong>6.83%–8.15%</strong>，溢价调整后的有效参与率降到 92.3%–93.5%；国泰 ETF 暂停申购。含手写 SVG 图表与在线版。</p>
+                <p>把境内跟踪标普500的 10 只标的从中期报告穿透出「真实参与率 / 加权综合费率 / 场内溢价」，再做五维加权打分。<strong>2026-10-30 三季报更新</strong>（基准日 9-30）：排名几乎没变，博时 ETF 仍居首（89.56），前四仍是场内 ETF；季末四只 ETF 溢价一度冲到 <strong>7.72%–10.21%</strong>，10-22 回落到 6.83%–8.15%。季报不披露期货合约市值，参与率 / 费率只能沿用中报口径。含手写 SVG 图表与在线版。</p>
             </div>
         </div>
 
@@ -67,7 +78,7 @@
                 <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>自动跟踪标普500 QDII 场外基金的每日定投：数据取自天天基金官方净值与申购状态，GitHub Actions 定时重算持仓并提交；按境内基金实际开放申购口径计算（仅交易日且开放申购才执行，QDII 按 T 日净值确认、T+2 到账），附 SVG 定投曲线与在线看板。</p>
+                <p>自动跟踪标普500 QDII 场外基金的每日定投：数据取自天天基金官方净值与申购状态，GitHub Actions 定时重算持仓并提交；按境内基金实际开放申购口径计算（仅交易日且开放申购才执行，QDII 按 T 日净值确认、T+2 到账），附 SVG 定投曲线与在线看板。截至净值日 2026-11-12：<strong>57 个定投交易日</strong>，累计投入 ¥1,139.43、市值 ¥1,124.20、<strong>-1.34%</strong>。</p>
             </div>
         </div>
 
@@ -87,7 +98,7 @@
                 <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>监控 14 只标普500场外基金（摩根 / 博时 / 易方达 / 天弘 / 华夏 / 国泰）的申购额度与赎回状态：工作日交易时段每 20 分钟密集检测，额度变动即经 Server酱 / Bark 推送；零第三方依赖，适合 GitHub Actions 免费托管，README 实时额度表随检测自动刷新。当前仅 <strong>3 只可买、人民币份额合计约 20 元/日</strong>。</p>
+                <p>监控 14 只标普500场外基金（摩根 / 博时 / 易方达 / 天弘 / 华夏 / 国泰）的申购额度与赎回状态：工作日交易时段每 20 分钟密集检测，额度变动即经 Server酱 / Bark 推送；零第三方依赖，适合 GitHub Actions 免费托管，README 实时额度表随检测自动刷新。当前仅 <strong>3 只可买、人民币份额合计约 20 元/日</strong>（截至 2026-11-13 未变）。</p>
             </div>
         </div>
 
@@ -107,7 +118,7 @@
                 <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>Windows Electron 全身桌宠（VPet 帧动画）：侧栏 Dock、行为动作链、蹲躺趴等低位姿势与屏幕分区 idle；可记住你的称呼并在对话中叫出，聊聊 / 夸奖与星轨亲密度；纯陪伴，本地 <code>npm start</code> 运行。</p>
+                <p>Windows Electron 全身桌宠（VPet 帧动画）：侧栏 Dock、行为动作链、蹲躺趴等低位姿势与屏幕分区 idle。<strong>2026-10-30 起改为长期陪伴</strong>：移除付费 LLM 引擎，换成本地离线台词引擎、事实卡与约定跟进记忆；新增五维情绪、程序化连续动画与「直播感」主动絮叨。纯陪伴、全离线，本地 <code>npm start</code> 运行。</p>
             </div>
         </div>
 
@@ -133,11 +144,11 @@
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/0.1btc.html">0.1 BTC 囤币记录</a>
+                <a class="entry-title" href="posts/achievements/0.1btc.html">0.1 BTC 囤币记录（已清仓 · 归档）</a>
                 <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>GitHub README 驱动的囤币进度：目标 0.1 BTC，<strong>进度按全部持仓合计计算</strong>，不只算提现到冷钱包的部分；记录全部持仓快照与分账户均价，CSV + 脚本刷新进度条、SVG 累计曲线与明细，并显示当前人民币市值，无独立站点。持仓目前<strong>全部存放于交易所</strong>（Binance / OKX），当前 <strong>0.02724339 BTC（27.24%）</strong>。</p>
+                <p>GitHub README 驱动的囤币进度：目标 0.1 BTC，<strong>进度按全部持仓合计计算</strong>，记录全部持仓快照、分账户均价、CSV + 脚本刷新的进度条与 SVG 累计曲线。<strong>2026-11-13 清仓全部约 0.0291 BTC，持仓归零，本轮实验结束</strong>；每日自动更新 workflow 已停用并删除，仓库保留完整历史记录，不再刷新行情。</p>
             </div>
         </div>
 
@@ -193,7 +204,7 @@
 
         <!-- 复制上面的 .entry 块即可新增一项成果 -->
 
-        <p class="ai-note">说明：列表摘要与部分详情介绍根据项目 README / 公开信息由 AI 整理扩写，以各详情页文末标注为准。</p>
+        <p class="ai-note">说明：列表摘要与部分详情介绍根据项目 README / 公开信息由 AI 整理扩写，本轮同步区间 2026-10-28～11-14；以各详情页文末标注为准。</p>
     </div>
 </body>
 </html>

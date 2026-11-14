@@ -22,9 +22,10 @@
             <p><strong>最难的一块是「当前页不能刷新」。</strong>MV3 的 Service Worker 空闲 30 秒就被回收，用户点书签时才唤醒它，冷启动几十到上百毫秒——那时导航早已提交，取消无从谈起。而且浏览器提交一次导航期间没空处理扩展的 <code>tabs.update</code>，晚一点点取消就会排到提交后面，退化成整页重载。项目用了三层防线：<code>chrome.alarms</code> 30 秒周期保活 SW 让多数点击走热路径；热路径上<strong>零 await</strong> 直接 <code>tabs.update</code> 到「原 URL + #fragment」（同文档导航，DOM 与滚动位置完整保留）；冷路径先开新标签、等导航落定后 <code>tabs.goBack()</code>，让原页从 bfcache 恢复而不是重载。</p>
             <p>还踩过一个坑：<strong>不用 DNR</strong>。声明式规则的 block / redirect 都要先提交一个中间页，中间页一提交就卸载当前页，反而制造了要修的那个 bug。</p>
             <p><strong>测试方式：</strong>MV3 在挂调试器时会保活 SW，所以开发者工具里根本看不到冷启动问题。项目自带 <code>tools/harness-real.cjs</code>，用 <code>child_process</code> 起一个<strong>不接任何调试器</strong>的独立 Edge，测试页自己把文档身份汇报给本地服务器，事后只看服务器日志判断：原页 load 次数是否不变、<code>pagehide/pageshow persisted=true</code> 是否成立、新标签是否只加载一次。</p>
-            <p>当前版本 v0.2.1。</p>
+            <p><strong>v0.3.x 的两个增量（2026-11-04）：</strong>v0.3.0 加入「<strong>触控板捏合放大局部内容</strong>」——桌面 Edge 默认把捏合当整页缩放、会重排布局，扩展改为接管 <code>ctrl+wheel</code>，用 <code>transform</code> 只放大可视区域、布局不变，接近手机手感，可全局关闭或按域名排除。v0.3.1 修的是一个隐蔽回归：取消导航用的同文档 fragment 导航会触发 <code>popstate</code> / <code>hashchange</code>，SPA（直播站基本都是）当成路由变化重新渲染，把播放器暂停了，于是「点书签新开标签」会让正在看的直播断掉；现在由内容脚本在<strong>捕获阶段静默这两个事件</strong>，页面完全感知不到。同时把 SW 保活从 30 秒闹钟改为内容脚本心跳，冷启动竞态大幅减少。真机回归 18/18 通过。</p>
+            <p>当前版本 <strong>v0.3.1</strong>。</p>
             <p>仓库：<a href="https://github.com/SayangChun/Edge-Better" target="_blank" rel="noopener noreferrer">github.com/SayangChun/Edge-Better</a></p>
-            <p class="ai-note">说明：项目说明根据仓库 README、版本历史与 2026-10 提交记录由 AI 整理扩写；后续以仓库正文为准。</p>
+            <p class="ai-note">说明：项目说明根据仓库 README、版本历史与 2026-10～11 提交记录由 AI 整理扩写；后续以仓库正文为准。</p>
         </div>
     </div>
 </body>

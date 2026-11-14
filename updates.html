@@ -14,6 +14,109 @@
 
         <div class="entry">
             <div class="entry-header">
+                <span class="entry-title">FIRE-Progress：房租改按全包价，月开销降到 ¥1,371</span>
+                <span class="entry-date">2026年11月14日</span>
+            </div>
+            <div class="entry-content">
+                <p>FIRE 后的月开销删掉<strong>取暖费 ¥75 与物业费 ¥15</strong>，房租 ¥500 改按「含取暖与物业」的全包价建模——因为实际房源里这两项常由房东承担。月开销 <strong>¥1,461（17 项）→ ¥1,371（15 项）</strong>，组合需覆盖 ¥738 → ¥648，咖啡师 FIRE 门槛 ¥205,953.49 → <strong>¥180,837.21</strong>，完全 FIRE 门槛 ¥407,720.93 → <strong>¥382,604.65</strong>，出发门槛 ¥54,113–¥108,226。若实际房源取暖费由租客另付，月开销要加回约 ¥90。</p>
+                <p>当前资产 <strong>¥25,218.89</strong>，三个完成度分别是：出发门槛（主进度）<strong>46.604%</strong>、咖啡师 FIRE 13.946%、完全 FIRE 6.591%。这次改动前还有一次反复：11-07 曾把定居范围改为云南省内（房租 ¥400、无取暖费），11-13 又决定<strong>回牡丹江</strong>（房租 ¥500、取暖 ¥75、食品 ¥300），云南档保留为未激活的跨省成本对照。同日还决定大学期间不做实地调研、毕业后直接落地，房源级核实移到首月并以短租 / 可退租兜底，另写了一份 <code>MUDANJIANG-BRIEF.md</code>。</p>
+                <p>代表提交：<a href="https://github.com/SayangChun/FIRE-Progress/commit/5633078" target="_blank" rel="noopener noreferrer">5633078</a>（全包价）、<a href="https://github.com/SayangChun/FIRE-Progress/commit/189b987" target="_blank" rel="noopener noreferrer">189b987</a>（调回牡丹江）、<a href="https://github.com/SayangChun/FIRE-Progress/commit/9f0e5f9" target="_blank" rel="noopener noreferrer">9f0e5f9</a>（调研 v2）。</p>
+                <p class="ai-note">说明：根据仓库 README 自动区块、<code>docs/CHANGELOG.md</code> 与 2026-11-13～14 提交记录由 AI 归纳撰写；数据为个人口径，不构成投资建议。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">清仓全部比特币，0.1 BTC 囤币实验结束</span>
+                <span class="entry-date">2026年11月13日</span>
+            </div>
+            <div class="entry-content">
+                <p>11-10 先在 <a href="https://github.com/SayangChun/0.1BTC" target="_blank" rel="noopener noreferrer">0.1BTC</a> 的状态日志里写下「信念不再坚定，暂时停止定投，转入观望」；11-13 下午<strong>卖出全部约 0.0291 BTC</strong>（Binance 0.0101 + OKX 0.0190），持仓归零，README 进度条回到 0%。日志里的感想是「终于不用盯着比特币的价格看了」。清仓原因按仓库原文记录：波动太大、已经亏损、担心更大亏损，且基本面方面看不到价值；卖出所得全部换成稳定币，以后也不再购买。</p>
+                <p>随后把每日自动更新 workflow <strong>先停用、再彻底删除</strong>（持仓归零后自动刷新已无意义），并移除公众号手记素材；仓库保留完整的历史快照作为归档。<a href="https://github.com/SayangChun/FIRE-Progress" target="_blank" rel="noopener noreferrer">FIRE-Progress</a> 同步重构分子：比特币定投 6 USDT/天 → 0、BTC 行情源停用，改计入<strong>标普500基金、纳指100基金、稳定币（1,500 USDT + 566 USDC，按实时汇率折算）与余额宝活钱 ¥5,959.74</strong>。两笔现金都可随时变现，用途是标普500 显著回撤时场内加仓、或场外额度放开时大额申购。</p>
+                <p>工程上还修了一处容易踩的坑：清仓后的 <strong>0 是合法持仓，不是数据故障</strong>——原先 <code>apply_last_good()</code> 会把上次的 0.028 BTC 又写回看板，现改为只在数据源不可用或数量缺失时沿用旧值；收益曲线上的台阶因此是口径边界，不是亏损。</p>
+                <p>代表提交：<a href="https://github.com/SayangChun/0.1BTC/commit/292bb1e" target="_blank" rel="noopener noreferrer">292bb1e</a>（清仓）、<a href="https://github.com/SayangChun/0.1BTC/commit/25a66e7" target="_blank" rel="noopener noreferrer">25a66e7</a>（删除 workflow）、<a href="https://github.com/SayangChun/FIRE-Progress/commit/9d5110f" target="_blank" rel="noopener noreferrer">9d5110f</a>（分子重构）。</p>
+                <p class="ai-note">说明：根据 0.1BTC 的 README 状态日志、FIRE-Progress 变更记录与 2026-11-10～13 提交记录由 AI 归纳撰写；仅为个人记录，不构成投资建议。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">开源 Reading：把读书记录自动同步成公开书架</span>
+                <span class="entry-date">2026年11月10日</span>
+            </div>
+            <div class="entry-content">
+                <p>新仓库 <a href="https://github.com/SayangChun/Reading" target="_blank" rel="noopener noreferrer">Reading</a>：用生成器 + GitHub Action，把<strong>私有读书记录仓库</strong>的书架每日同步成公开 README。11-08 首个提交搭起自动生成链路，并适配真实阅读 App 的备份格式（frontmatter + 按目录存放的 Markdown）；11-09 加入封面墙与书目缩略图，并把<strong>只展示已读</strong>做成默认口径——在读 / 想读 / 弃读的 23 本移到 <code>SHELF.md</code>，不再混在主表里。</p>
+                <p>11-10 补了最后一个稳妥性修复：<strong>源库私有不可达时安全跳过同步</strong>，既不刷失败记录，也不动现有 README。当前 6 本已读、4 篇书评、累计阅读约 40 小时。</p>
+                <p>代表提交：<a href="https://github.com/SayangChun/Reading/commit/5613613" target="_blank" rel="noopener noreferrer">5613613</a>（自动同步）、<a href="https://github.com/SayangChun/Reading/commit/2ed3c70" target="_blank" rel="noopener noreferrer">2ed3c70</a>（只显示已读）、<a href="https://github.com/SayangChun/Reading/commit/fcb4865" target="_blank" rel="noopener noreferrer">fcb4865</a>（安全跳过）。</p>
+                <p class="ai-note">说明：根据仓库 README 与 2026-11-08～10 提交记录由 AI 归纳撰写。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">FIRE-Progress 11 月上旬：三级门槛、工作泛化与外推重算</span>
+                <span class="entry-date">2026年11月8日</span>
+            </div>
+            <div class="entry-content">
+                <p>这一轮改的是<strong>模型结构，不是目标数字</strong>——整段时间 <code>target_cny</code> 一直保持 ¥205,953.49，直到 11-14 才变动。10-29 把线性外推从「近 30 天平均日增额」改成<strong>按真实定投额</strong>（BTC 9.9 USDT/天、标普500 ¥20/天、纳指100 已停止定投），并加入资产增值与悲观 / 基准 / 乐观区间：原来的算法被行情主导，涨得快不等于进度快，跌的时候还会推出「永远达不到」。</p>
+                <p>10-31 阶段 A 改为「<strong>全职优先、兼职兜底</strong>」，新增出发门槛与双进度曲线；顺带修了 <code>_days_to_target()</code> 的反解错误——入参是缺口却按缺口解终值，系统性低估达成年限，当日实测错解 1486 天、正解 1626 天，<strong>差 4.6 个月</strong>。11-01 把 1304 行的 <code>render.py</code> 拆成 fmt / charts / blocks / render 四个模块，拆分前后六个输出逐字一致。</p>
+                <p>11-05 是动作最密的一天：新增<strong>第三档「完全 FIRE」</strong>（不扣任何劳动收入，¥407,720.93），主进度改成配置开关（默认出发门槛）；同时把阶段 A 的工作形态从「图书馆保安」放宽为「任一适合的轻松工作」，¥17/h 只作保守占位假设，模型只关心净收入与月开销的关系。11-07 房租按真实低价整租下调至 ¥400、比特币定投 9.9 → 6 USDT/天，11-08 每月储蓄能力由 ¥2,584 下调到 ¥2,000。</p>
+                <p class="ai-note">说明：根据 <code>docs/CHANGELOG.md</code> 归档的 2026-10-29～11-08 变更表与对应提交记录由 AI 归纳撰写；归档中的历史金额不代表当前口径。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">Edge-Better v0.3.1：捏合局部放大，点书签不再打断直播</span>
+                <span class="entry-date">2026年11月4日</span>
+            </div>
+            <div class="entry-content">
+                <p><a href="https://github.com/SayangChun/Edge-Better" target="_blank" rel="noopener noreferrer">Edge-Better</a> 连出两个版本。<strong>v0.3.0</strong> 加「<strong>触控板捏合放大局部内容</strong>」：桌面 Edge 默认把捏合当作整页缩放、会重排布局，扩展改为接管 <code>ctrl+wheel</code>、用 <code>transform</code> 只放大可视区域，接近手机手感，可全局关闭或按域名排除。</p>
+                <p><strong>v0.3.1</strong> 修的是一个很隐蔽的回归：取消导航时用的同文档 fragment 导航会触发 <code>popstate</code> / <code>hashchange</code>，SPA（直播站基本都是）当成路由变化重新渲染，把播放器暂停了——所以「点书签新开标签」会让正在看的直播断掉。现在由内容脚本在<strong>捕获阶段静默这两个事件</strong>，页面完全感知不到。同时把 SW 保活从 30 秒闹钟改为内容脚本心跳，冷启动竞态大幅减少。11-04 真机回归 18/18 通过。</p>
+                <p>代表提交：<a href="https://github.com/SayangChun/Edge-Better/commit/4acdb56" target="_blank" rel="noopener noreferrer">4acdb56</a>。</p>
+                <p class="ai-note">说明：根据仓库 README「功能（v0.3.1）」「版本历史」与 2026-11-04 提交记录由 AI 归纳撰写。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">天之川沙夜桌宠改为长期陪伴：去掉付费 LLM，换成全离线记忆</span>
+                <span class="entry-date">2026年10月31日</span>
+            </div>
+            <div class="entry-content">
+                <p><a href="https://github.com/SayangChun/AmanogawaSaya" target="_blank" rel="noopener noreferrer">AmanogawaSaya</a> 做了方向性调整：<strong>移除付费 LLM 引擎</strong>，改成本地台词引擎——意图分类（问候 / 安慰 / 夸奖 / 道别 / 自我介绍 / 陈述 / 计划 / 提问）→ 注入记忆 → 台词 + 表情 + 亲密度，纯规则匹配，不发网络请求、不需要 API Key、没有调用费用。</p>
+                <p>记忆分两层：聊天里说「我喜欢…」会记成<strong>事实卡</strong>（星轨面板可逐条让她遗忘），说「周末去看流星雨」这类带时间的事会记成<strong>约定</strong>并到点主动问进度。主动性也铺了两层——45 秒一次的优先级队列（到期约定 ＞ 久别重逢 ＞ 时段问候 ＞ 想起你说过的事），以及 18–42 秒一次的「直播絮叨」，配五维情绪系统与「动作 = 情绪 × 语境」的现场合成。动画层另加了 rAF 噪声驱动的永续微动、视线跟随、拖拽惯性与按标点分级停顿的打字机。10-31 又扩了台词以贴原作性格、修了星轨面板标题，并让 README 与真实 Dock 按钮对齐。</p>
+                <p>代表提交：<a href="https://github.com/SayangChun/AmanogawaSaya/commit/342c3d0" target="_blank" rel="noopener noreferrer">342c3d0</a>（长期陪伴）、<a href="https://github.com/SayangChun/AmanogawaSaya/commit/2f21276" target="_blank" rel="noopener noreferrer">2f21276</a>（台词）、<a href="https://github.com/SayangChun/AmanogawaSaya/commit/8059806" target="_blank" rel="noopener noreferrer">8059806</a>（README）。</p>
+                <p class="ai-note">说明：根据仓库 README 与 2026-10-30～31 提交记录由 AI 归纳撰写；角色版权归原作相关权利方，个人向原型。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">sp500-cn-comparison 三季报更新：排名几乎没变</span>
+                <span class="entry-date">2026年10月30日</span>
+            </div>
+            <div class="entry-content">
+                <p>三季报 10-27 全部披露，<a href="https://github.com/SayangChun/sp500-cn-comparison" target="_blank" rel="noopener noreferrer">sp500-cn-comparison</a> 把收益窗口滚动到 <strong>2026-09-30</strong>。结论是<strong>排名几乎没变</strong>：前四仍是四只场内 ETF，博时 ETF 89.70 → 89.56 继续第 1，只有第 6、7 位互换（博时联接 ↑1、国泰联接 ↓1）。</p>
+                <p>真正变了三件事：① <strong>季末溢价冲高</strong>——四只 QDII ETF 在 9-30 集体到 7.72%–10.21%（博时最高 10.21%），10-22 回落到 6.83%–8.15%；② <strong>国泰联接规模继续缩水</strong>（1.92 亿 → 1.85 亿），是唯一规模下降的场外产品，同期国泰 ETF 8.44 → 9.78 亿（+15.9%）；③ <strong>Q3 单季场外反超场内</strong>（0.83%–1.09% vs 0.87%–0.93%），但一个季度太短，不足以推翻长期结论。</p>
+                <p>还有一个口径缺口写在了明面上：中报的期货表有<strong>合约市值</strong>，季报衍生品表只有公允价值（当日无负债结算下恒为 0），<strong>不披露合约市值</strong>，所以参与率与费率无法按中报口径重算，评分里这两项仍是中报数字。</p>
+                <p class="ai-note">说明：根据仓库 README「更新记录」（2026-10-30）与提交记录由 AI 归纳撰写；仅为公开数据的整理与结构化对比，不构成投资建议。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
+                <span class="entry-title">sp500-premium 挂上本站子站，溢价快照持续自动回写</span>
+                <span class="entry-date">2026年10月29日</span>
+            </div>
+            <div class="entry-content">
+                <p><a href="https://github.com/SayangChun/sp500-premium" target="_blank" rel="noopener noreferrer">sp500-premium</a> 的静态看板已挂在博客域名下，可直接打开：<a href="https://sayangchun.github.io/sp500-premium/" target="_blank" rel="noopener noreferrer">sayangchun.github.io/sp500-premium</a>。从 10-29 起，GitHub Actions 每 5 分钟抓一次场内行情、ES 期货、官方净值与 HaoETF 对照数据，回写 <code>data/sp500.json</code> 快照；仓库另附 <code>docs/platform-survey.html</code>，把「券商 App 的 T-1 口径」与「交易所 IOPV 口径」的差异逐平台列清。</p>
+                <p class="ai-note">说明：根据仓库 README、数据目录与 2026-10-29～11-13 自动快照提交记录由 AI 归纳撰写；仅做数据展示与口径研究，不构成投资建议。</p>
+            </div>
+        </div>
+
+        <div class="entry">
+            <div class="entry-header">
                 <span class="entry-title">开源 sp500-premium：标普500场内基金的真实溢价率</span>
                 <span class="entry-date">2026年10月28日</span>
             </div>
@@ -84,7 +187,7 @@
             <div class="entry-content">
                 <p>发布 <a href="https://github.com/SayangChun/Edge-Better" target="_blank" rel="noopener noreferrer">Edge-Better</a>：复刻并增强一个闭源的 Edge 书签插件（2.1 万+ 用户、微软精选认证）。核心是给书签 URL 插入 <code>newtab@</code> 标记（放在 userinfo 位置，浏览器会带进网络层但本身忽略），再用 <code>webNavigation</code> 接管落点。增强部分包括：覆盖空白新标签页、第三方新标签页正则匹配、中键 / Ctrl 点击不再多开空白标签、卸载后书签仍可用、手动豁免、非 http(s) 书签不改写。</p>
                 <p>最难的是「点书签不能让当前页刷新」。MV3 的 Service Worker 空闲 30 秒就被回收，点书签时才唤醒，冷启动几十到上百毫秒，那时导航早已提交；而浏览器提交导航期间没空处理扩展的 <code>tabs.update</code>，晚一点取消就会退化成整页重载。项目用了三层防线：<code>chrome.alarms</code> 保活 SW、热路径<strong>零 await</strong> 直接跳到「原 URL + #fragment」（同文档导航，DOM 与滚动位置完整保留）、冷路径 <code>tabs.goBack()</code> 让原页从 bfcache 恢复。还踩过一个坑——不能用 DNR，因为 block / redirect 都要先提交中间页，中间页一提交就卸载当前页。</p>
-                <p>测试方式值得一提：MV3 挂调试器时会保活 SW，所以开发者工具里根本看不到冷启动问题。项目自带 <code>tools/harness-real.cjs</code>，起一个<strong>不接任何调试器</strong>的独立 Edge，测试页自己把文档身份汇报给本地服务器，事后只看服务器日志判断。当前 v0.2.1。</p>
+                <p>测试方式值得一提：MV3 挂调试器时会保活 SW，所以开发者工具里根本看不到冷启动问题。项目自带 <code>tools/harness-real.cjs</code>，起一个<strong>不接任何调试器</strong>的独立 Edge，测试页自己把文档身份汇报给本地服务器，事后只看服务器日志判断。发布时版本 v0.2.1。</p>
                 <p>仓库：<a href="https://github.com/SayangChun/Edge-Better" target="_blank" rel="noopener noreferrer">github.com/SayangChun/Edge-Better</a></p>
                 <p class="ai-note">说明：根据仓库 README、版本历史与 2026-10 提交记录由 AI 归纳撰写。</p>
             </div>
