@@ -1,62 +1,63 @@
 # sayangchun.github.io
 
-个人静态展示站：简历、成果、动态与工作流。无构建工具，纯 HTML / CSS / JS，适合 GitHub Pages 直接托管。
+Personal static site: profile, work, updates, reviews and workflow. No build step — plain HTML / CSS / JS, hosted directly on GitHub Pages.
 
-## 怎么更新
+## How updates happen
 
-本站不打算做后台或 CMS。日常维护方式是：
+There is no CMS and no admin panel. The workflow is:
 
-1. 把要发布的内容发给 AI（正文、标题、日期、摘要、放在哪个栏目等）
-2. 由 AI 直接改仓库里的 HTML / CSS / JS 并提交（或给出可粘贴的改动）
-3. 推送到 GitHub 后，Pages 自动上线
+1. Hand the content to an AI (body, title, date, summary, which section it belongs to)
+2. The AI edits the HTML / CSS / JS in the repo and commits it
+3. Push to GitHub; Pages deploys automatically
 
-**发给 AI 时尽量说清：**
+**Useful things to state up front:**
 
-| 信息 | 示例 |
-|------|------|
-| 栏目 | 成果 / 动态 / 工作流 / 简历 |
-| 标题 | 《某某》 |
-| 日期 | 2026年7月13日 |
-| 摘要 | 列表页一句话 |
-| 正文 | 全文（Markdown 或纯文本均可） |
-| 其它 | 外链、是否新建详情页、是否改导航或样式 |
+| Field | Example |
+|------|---------|
+| Section | Work / Updates / Workflow / Reviews / Profile |
+| Title | *Something* |
+| Date | December 12, 2026 |
+| Summary | One line for the list page |
+| Body | Full text (Markdown or plain text is fine) |
+| Extras | Links, whether a detail page is needed, whether navigation or styles change |
 
-简历中英文分开维护：`index.html`（中文）、`en.html`（英文）。
-
-## 目录结构
+## Structure
 
 ```
 .
-├── index.html              # 简历（中文）
-├── en.html                 # 简历（英文）
-├── achievements.html       # 成果列表
-├── updates.html            # 动态列表
-├── workflow.html           # 工作流
-├── avatar.png              # 头像 / favicon
+├── index.html              # Profile
+├── achievements.html       # Work (list)
+├── updates.html            # Updates (list)
+├── reviews.html            # Reviews (list)
+├── workflow.html           # Workflow
+├── avatar.png              # Favicon / logo
 ├── assets/
-│   ├── style.css           # 全站样式（含暗色模式）
-│   └── nav.js              # 侧栏导航注入与当前页高亮
+│   ├── style.css           # Site styles (includes dark mode)
+│   ├── nav.js              # Injects the sidebar and highlights the current page
+│   ├── reviews.js          # Review filters and counters
+│   └── covers/             # Review covers, 3:4
 └── posts/
-    └── achievements/       # 成果详情
+    ├── achievements/       # Work detail pages
+    └── reviews/            # Review detail pages
 ```
 
-- **列表页**：根目录对应栏目的 `*.html`，每条记录是一个 `.entry` 块。
-- **详情页**：放在 `posts/<栏目>/` 下，从列表标题链过去；需带返回对应列表的链接。
-- **导航**：各页引入 `assets/nav.js` 即可；脚本按站点根路径解析链接，详情页也能点回顶层栏目。
+- **List pages**: one `.entry` block per record in the matching root-level HTML file.
+- **Detail pages**: under `posts/<section>/`, linked from the list title, with a back-link to the parent list.
+- **Navigation**: every page just loads `assets/nav.js`; the script resolves links from the site root, so detail pages need no hand-written relative navigation.
 
-## 本地预览
+## Local preview
 
-任意静态服务器打开根目录即可，例如：
+Any static server pointed at the repo root works:
 
 ```bash
 npx serve .
 ```
 
-或用编辑器 / 浏览器直接打开 `index.html`（部分路径在 `file://` 下可能异常，优先用本地服务）。
+Opening `index.html` directly also mostly works, but some paths behave differently under `file://` — prefer a local server.
 
-## 部署
+## Deployment
 
-仓库推送到 GitHub 后，在仓库 Settings → Pages 中选择对应分支与根目录即可。站点域名一般为 `https://sayangchun.github.io`。
+Push to GitHub, then in the repository's Settings → Pages choose the branch and root directory. The site lives at `https://sayangchun.github.io`.
 
 ## License
 

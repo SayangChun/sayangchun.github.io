@@ -1,30 +1,30 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>天之川沙夜 · 桌面陪伴 / SayangChun</title>
+    <title>Saya · desktop companion / SayangChun</title>
     <link rel="icon" type="image/png" href="../../avatar.png">
     <link rel="stylesheet" href="../../assets/style.css">
     <script src="../../assets/nav.js"></script>
 </head>
 <body>
     <div class="container">
-        <a class="back-link" href="../../achievements.html">&larr; 返回成果</a>
+        <a class="back-link" href="../../achievements.html">&larr; Back to work</a>
 
-        <h1>天之川沙夜 · 桌面陪伴</h1>
-        <p class="entry-date">2026年7月</p>
+        <h1>Saya · desktop companion</h1>
+        <p class="entry-date">July 2026</p>
 
         <div class="entry-content">
-            <p>以《仰望夜空的星辰》角色<strong>天之川沙夜</strong>为形象的 Windows 桌面陪伴应用：VPet 风格<strong>全身桌宠</strong>，默认以全身立绘常驻桌面，可拖动、托盘驻留，支持点击互动、聊天与夸奖，并带基础<strong>星轨亲密度</strong>（0–100 与对应称谓）。</p>
-            <p><strong>全身动态：</strong>以姿势帧序列切换实现动作（类似 VPet 精灵帧动画），脚底为锚点并带轻微 CSS 补间——待机呼吸、左右张望、原地小跑；坐下 / 蹲 / 侧躺 / 趴等低位休息；伸懒腰、挥手、弹跳、害羞、庆祝、被拎起；以及沉思、探头、哈欠、轻笑、问候等组合动作。固定冬制服形象，帧资源在 <code>assets/animations/&lt;动作&gt;/</code>，可用 <code>build_animations.py</code> / <code>build_rest_poses.py</code> 重新打包。</p>
-            <p><strong>行为与分区：</strong><code>behaviors.js</code> 支持一个行为配置多条加权动作链（链内顺序播放、中间不回 idle）；贴边 / 角落 idle 更安静，开阔区 freer（屏幕分区姿势可关）。漫游规划支持<strong>垂直爬升 / 下降</strong>路径，并统一各姿势高度、降低漫游频率、拉长休息停留，让节奏更自然；沙夜还能<strong>记住你的称呼</strong>并在对话中叫出来。</p>
-            <p><strong>交互与窗口：</strong>拖动移动（拖动时被拎起姿势）；单击对话 / 弹跳；快捷栏（聊聊 / 夸奖 / 散步 / 小跳 / 坐下 / 漫游 / 星轨 / 隐藏等）由脚底 Dock 演进为<strong>左右侧栏</strong>；系统级点击穿透与动态窗口缩放；Esc 先收栏 / 气泡再隐藏到托盘。定位为<strong>纯陪伴</strong>，不含效率工具。</p>
-            <p><strong>2026-10-30 起改为「长期陪伴」：</strong>移除付费 LLM 引擎，换成本地离线台词引擎——意图分类（问候 / 安慰 / 夸奖 / 道别 / 自我介绍 / 陈述 / 计划 / 提问）→ 注入记忆 → 台词 + 表情 + 亲密度，纯规则匹配，不发网络请求、不需要 API Key、没有调用费用。记忆分两层：聊天里说「我喜欢…」会记成<strong>事实卡</strong>（星轨面板可逐条让她遗忘），带时间的事会记成<strong>约定</strong>并到点主动问进度；回复会带上你的名字、亲密度、时段与这些记忆。</p>
-            <p>主动性铺了两层：<strong>45 秒一次</strong>的优先级队列（到期约定 ＞ 久别重逢 ＞ 时段切换问候 ＞ 想起你说过的事），以及 <strong>18–42 秒一次</strong>的「直播絮叨」——配五维情绪（开心 / 害羞 / 平静 / 活力 / 想念）与「动作 = 情绪 × 语境」的现场合成，同一个「被夸」，心情好时可能蹦一下再红脸，困倦时只是慢慢害羞。动画层另加了 rAF 噪声驱动的永续微动、视线跟随、拖拽惯性、帧间 70ms 渐入，以及按标点分级停顿的人声打字机（「……」260ms 是她的标志性拖沓）。她还会注意到鼠标悬停 3 秒、连戳 3 次有意见、离开 3 分钟回来时说「你回来了」。</p>
-            <p>技术栈：Electron（v0.4.0）；本地运行 <code>npm install</code> 后 <code>npm start</code>。角色版权归属原作相关权利方，个人向原型，勿作商业用途。</p>
-            <p>仓库：<a href="https://github.com/SayangChun/AmanogawaSaya" target="_blank" rel="noopener noreferrer">github.com/SayangChun/AmanogawaSaya</a></p>
-            <p class="ai-note">说明：项目说明根据仓库 README、<code>package.json</code>（v0.4.0）与 2026-07-29～10-31 提交记录由 AI 整理扩写；后续以仓库正文为准。</p>
+            <p>A Windows desktop companion built around Amanogawa Saya from <em>A Sky Full of Stars</em>: a VPet-style <strong>full-body desktop pet</strong> that lives on your desktop as transparent artwork, draggable, resident in the tray, with click interaction, conversation and praise, and a basic affinity score (0–100 with matching titles).</p>
+            <p><strong>Full-body animation.</strong> Actions are pose-frame sequences switched at the feet anchor with light CSS interpolation — idle breathing, looking left and right, jogging in place; low rest poses including sitting, crouching, lying on the side and prone; stretching, waving, bouncing, blushing, celebrating, being picked up; plus composed actions like thinking, peeking, yawning, chuckling and greeting. One fixed winter-uniform look; frames live under <code>assets/animations/&lt;action&gt;/</code> and can be repacked with <code>build_animations.py</code> / <code>build_rest_poses.py</code>.</p>
+            <p><strong>Behaviour and zones.</strong> <code>behaviors.js</code> lets one behaviour declare several weighted action chains that play through without dropping to idle mid-chain. Idle is quieter at edges and corners and freer in open space (zone poses can be turned off). Roaming supports vertical climbing and descending, pose heights are unified, roaming is less frequent and rests are longer so the rhythm reads as natural. She also remembers what you like to be called and uses it in conversation.</p>
+            <p><strong>Interaction and window.</strong> Drag to move (she's carried while you drag); click to talk or hop; a quick bar — chat, praise, walk, hop, sit, roam, affinity, hide — that evolved from a footer dock into a left/right side bar. System-level click-through and dynamic window scaling. Escape collapses the bar and bubble before hiding to tray. Companionship only; no productivity features.</p>
+            <p><strong>Since 2026-10-30: long-term companionship, fully offline.</strong> The paid language-model engine is gone, replaced by a local line engine: intent classification (greeting, comfort, praise, farewell, self-introduction, statement, plan, question) → memory injection → line, expression and affinity change, all rule-matched. No network requests, no API key, no per-message cost. Memory has two layers — saying "I like…" in chat becomes a fact card you can make her forget item by item, while anything time-bound becomes an appointment she asks about when it comes due. Replies carry your name, the affinity level, the time of day and those memories.</p>
+            <p><strong>Initiative, in two layers.</strong> A priority queue every 45 seconds (due appointments &gt; long absence &gt; time-of-day greeting &gt; recalling something you said), and ambient chatter every 18–42 seconds, with a five-dimension mood (happy, shy, calm, lively, missing) composing action from mood × context — the same compliment might produce a hop and a blush when she's cheerful, or a slow shy turn when she's tired. The animation layer adds rAF noise-driven micro-motion, gaze tracking, drag inertia, 70 ms inter-frame easing, and a punctuation-aware typewriter (a 260 ms pause on "……" is her signature). She notices a 3-second hover, objects to being poked three times in a row, and says "you're back" after three minutes away.</p>
+            <p>Stack: Electron (v0.4.0). Run locally with <code>npm install</code> then <code>npm start</code>. Character rights belong to the original rights holders; a personal prototype, not for commercial use.</p>
+            <p>Repo: <a href="https://github.com/SayangChun/AmanogawaSaya" target="_blank" rel="noopener noreferrer">github.com/SayangChun/AmanogawaSaya</a></p>
+            <p class="ai-note">Note: compiled by AI from the repository README, <code>package.json</code> (v0.4.0) and commits from 2026-07-29 to 2026-10-31.</p>
         </div>
     </div>
 </body>

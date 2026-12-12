@@ -1,41 +1,31 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FIRE-Progress · FIRE 进度看板 / SayangChun</title>
+    <title>FIRE-Progress / SayangChun</title>
     <link rel="icon" type="image/png" href="../../avatar.png">
     <link rel="stylesheet" href="../../assets/style.css">
     <script src="../../assets/nav.js"></script>
 </head>
 <body>
     <div class="container">
-        <a class="back-link" href="../../achievements.html">&larr; 返回成果</a>
+        <a class="back-link" href="../../achievements.html">&larr; Back to work</a>
 
-        <h1>FIRE-Progress · FIRE 进度看板</h1>
-        <p class="entry-date">2026年10月</p>
+        <h1>FIRE-Progress</h1>
+        <p class="entry-date">October 2026</p>
 
         <div class="entry-content">
-            <p>把「离 FIRE 还有多远」做成每小时自动更新的看板：由 GitHub Actions 轮询持仓来源与行情，重算进度、回写 README 并生成静态页，不需要任何密钥。<strong>2026-11-13 清仓比特币后，计入分子的是标普500基金、纳指100基金、稳定币与人民币活钱</strong>；基金持仓来自两个公开仓库与东方财富的公开净值接口，两项现金由本人手动报数，稳定币按实时汇率折算。</p>
-            <p><strong>当前状态（2026-11-14 09:37 更新）：</strong>当前资产 <strong>¥25,218.89</strong>，累计投入 ¥25,087.47，累计盈亏 +¥131.42（+0.52%）。看板同时给三个门槛，不再把不同问题的百分比混成一个：</p>
-            <div class="skills-box">
-                <ul class="skills-list">
-                    <li><strong>🚪 出发门槛（主进度）：</strong>¥54,113.00（上沿 ¥108,226.00），完成度 <strong>46.604%</strong>——阶段 A 有工作、现金流为正，只需备好医疗应急与空窗期开销，回答「能不能动身」。</li>
-                    <li><strong>☕ 咖啡师 FIRE 门槛：</strong>¥180,837.21，完成度 <strong>13.946%</strong>——FIRE 后继续做兼职，资产只需补 ¥648/月，回答「能不能只做兼职」。</li>
-                    <li><strong>🎯 完全 FIRE 门槛：</strong>¥382,604.65，完成度 <strong>6.591%</strong>——完全不工作、不依赖任何劳动收入，资产覆盖全额 ¥1,371/月。</li>
-                </ul>
-            </div>
-            <p><strong>月开销怎么来的：</strong>按牡丹江口径逐项推导，共 <strong>15 项、¥1,371/月</strong>。房租 ¥500 是<strong>含取暖费与物业费的全包价</strong>（这两项不再单列；若实际房源由租客另付，月开销要加回约 ¥90）。兼职按 ¥15/时 × 每周 12 小时、扣通勤 / 餐食差价 / 装备摊销后净 <strong>¥723/月</strong>，所以咖啡师 FIRE 的组合只需覆盖 <strong>¥648/月</strong>；提取率 4.3%。把兼职开关关掉，咖啡师门槛就等于完全 FIRE 门槛。</p>
-            <p><strong>资产构成：</strong>标普500基金 ¥1,124.20（4.5%）、纳指100基金 ¥4,323.87（17.1%）、稳定币 ¥13,811.08（54.8%）、人民币活钱 ¥5,959.74（23.6%）。稳定币是 1,500 USDT + 566 USDC，按 USD/CNY 实时折算——<strong>汇率变动会真实改变完成度</strong>，这是它与其他资产最大的不同。两笔现金都随时可变现，预留用于标普500 显著回撤时场内加仓、或场外申购额度放开时大额申购；真买入时只是分子内部换形式，进度不会因此跳升。</p>
-            <p><strong>预期收益的口径：</strong>按市值加权年化 7.0% 估算，每小时被动收入约 <strong>¥0.20</strong>（月 ¥147.30，相当于月开销的 10.7%）。但稳定币的 <strong>10% 是交易所限额活动的活期理财利率</strong>，只覆盖限额内部分，悲观档按 0% 记；人民币活钱按 1% 保守取值。这个区间跨度来自活动本身，不是市场波动，而且预期回报不等于能安全花的钱——按 4.3% 提取率算只有每月 ¥90.37。</p>
-            <p><strong>两段式路线：</strong>上面两个 FIRE 门槛都是永续口径，实际计划是两段的——<strong>阶段 A</strong> 在牡丹江一个人租房住，做任一适合的「轻松工作」（不指定工种，按 ¥17/h 保守占位，净 ¥2,739.33/月、盈余 ¥1,368.33），找不到就退回兼职 ¥723；<strong>阶段 B</strong> 因长辈病情加重回北京、回归家庭。按兼职兜底算，每周 3 天零收益能撑 12.3 年、4.3% 年金口径 17.8 年，4 天 ×¥17 已跨过永续线。大学期间不做实地调研，毕业后直接落地，房源级核实移到首月并以短租 / 可退租兜底。</p>
-            <p><strong>外推：</strong>按「标普500 ¥20/天定投 + 资产按 7.01% 加权年化增值」反推，达到咖啡师 FIRE 门槛需要<strong>超过 10 年</strong>（2038-04-20）；若阶段 A 有全职收入、盈余全部并入定投，则约 5.1 年（2031-12-26）。README 自己也标注了：在这个尺度上真正决定进度的是月定投额，不是等待；且外推目前只按 ¥20/天 算新增资金，另有约 ¥1,400/月 留在活钱却未进外推，口径偏保守。</p>
-            <p><strong>看什么图：</strong>进度曲线是每日完成度原值连线，不回填不重算；竖虚线只标<strong>分母</strong>（目标）变化日，分子范围变化（纳指100 纳入、比特币清仓、现金纳入）不单独画线，读图时要留意。收益曲线上面板是累计投入 vs 市值、下面板是累计收益率；加仓会机械性拉低收益率，而资产离开计入范围时本金与市值会同时退出，台阶是口径边界，不是亏损。</p>
-            <p><strong>文档：</strong>五份配套文档各管一层——<a href="https://github.com/SayangChun/FIRE-Progress/blob/main/docs/FIRE-WHY.md" target="_blank" rel="noopener noreferrer">《为什么 FIRE》</a>（不参与任何计算）、生活规划书、两段式路线图、130+ 项支出候选清单、实现方案；历次口径调整、被推翻的旧方案与旧数值集中收在 <a href="https://github.com/SayangChun/FIRE-Progress/blob/main/docs/CHANGELOG.md" target="_blank" rel="noopener noreferrer">CHANGELOG 归档</a>，只作追溯、不代表当前口径。另有牡丹江落地简报。</p>
-            <p><strong>两个必须说明的前提：</strong>一是 <strong>¥1,371/月 是下限，不是中位数</strong>——体检、牙科这类 30 年内几乎必然发生的支出未计入，真实需求可能落在 ¥201,767 上下。二是这份规划<strong>不交社保、不参加任何医保</strong>，没有养老金、住院全额自付，唯一防线是 ¥5–10 万的专项医疗应急金。</p>
-            <p>在线看板：<a href="https://sayangchun.github.io/FIRE-Progress/" target="_blank" rel="noopener noreferrer">sayangchun.github.io/FIRE-Progress</a><br>
-            仓库：<a href="https://github.com/SayangChun/FIRE-Progress" target="_blank" rel="noopener noreferrer">github.com/SayangChun/FIRE-Progress</a></p>
-            <p class="ai-note">说明：项目说明与数字根据仓库 README 自动生成段（2026-11-14）、<code>docs/CHANGELOG.md</code> 与 2026-10-28～11-14 提交记录由 AI 整理扩写；数据为个人口径，后续以仓库为准。本仓库为个人资产记录，不构成投资建议。</p>
+            <p>A dashboard for one question: how far am I from financial independence. GitHub Actions polls the holding sources and market data every hour, recomputes the numbers, rewrites the README and regenerates a static site.</p>
+            <p><strong>Three thresholds, not one percentage.</strong> Collapsing them into a single number hides the thing that actually matters. The <strong>departure threshold</strong> asks whether I can physically leave — medical reserve plus expenses for the gap before income starts. <strong>Barista FIRE</strong> asks whether the portfolio covers what part-time work doesn't. <strong>Full FIRE</strong> asks whether it covers everything with no labour income at all. As of the latest build: ¥54,113 / ¥180,837 / ¥382,605, against assets of ¥29,095.46 — 53.8%, 16.1% and 7.6%.</p>
+            <p><strong>How the target is derived.</strong> Monthly cost is summed from a 15-item life plan, each line carrying its own justification — ¥1,371, in Mudanjiang, single, renting, deliberately minimal. Barista FIRE then subtracts part-time net income (¥723 a month, after commuting, the price difference of eating out, and equipment depreciation), leaving ¥648 for the portfolio to cover, annualised at a 4.3% withdrawal rate.</p>
+            <p><strong>The two-stage route.</strong> The perpetual number above is not the actual plan. Stage A is living alone in Mudanjiang on part-time income plus principal drawdown; Stage B is returning to Beijing to care for family, funded from shared household money. Stage A has a defined exit, so it doesn't need to be perpetual — on an annuity basis, about ¥94,000 at graduation covers it. Three days a week lasts 14.5 years, four days covers any plausible length; the dividing line is a grandfather turning 92, which can't be known in advance. As of December, the plan also starts with a Working Holiday Visa — Australia's 462 or New Zealand's WHV, whichever lands first.</p>
+            <p><strong>Reading the charts.</strong> The progress curve is a daily snapshot, plotted as recorded and never backfilled. Vertical markers flag changes to the <em>denominator</em> — the day the target changed, not the day assets moved. Changes in scope (a new asset class entering the numerator) are noted in text instead, because a step there would be indistinguishable from a gain. The asset chart plots book value on a true time axis, from zero, and is explicitly <em>not</em> a return curve: deposits, scope changes and market moves all push it up and it doesn't separate them.</p>
+            <p><strong>One problem the dashboard states about itself:</strong> the allocation is lopsided. Equity funds are a small share while most of the money sits in cash-equivalent reserves and a fixed-term brokerage deposit — which is safe, but doesn't compound. The target range for index funds is 25–30%, and the gap is the point of tracking it.</p>
+            <p><strong>Documents.</strong> Five: why FIRE at all (motivation, what I think about work, answers to the objections — explicitly outside the calculation), the life plan, the two-stage roadmap, a 130+ item spending checklist, and the implementation notes. A CHANGELOG records every change of definition, because a metric you redefine silently isn't a metric.</p>
+            <p>Live: <a href="https://sayangchun.github.io/FIRE-Progress/" target="_blank" rel="noopener noreferrer">sayangchun.github.io/FIRE-Progress</a><br>
+            Repo: <a href="https://github.com/SayangChun/FIRE-Progress" target="_blank" rel="noopener noreferrer">github.com/SayangChun/FIRE-Progress</a></p>
+            <p class="ai-note">Note: compiled by AI from the repository README's auto-generated section (2026-12-12) and commits from 2026-09-24 to 2026-12-08. Personal figures; not investment advice.</p>
         </div>
     </div>
 </body>

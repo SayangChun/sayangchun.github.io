@@ -1,2 +1,5 @@
-# AI 工作目录（本地记忆与笔记，不进公开仓库）
+# Local working directories — not published
 .workbuddy-ai/
+
+# Generated at runtime by blog_editor.pyw when you hit Preview
+_preview.html

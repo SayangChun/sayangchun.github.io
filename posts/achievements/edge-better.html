@@ -1,31 +1,35 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edge-Better · Edge 书签新标签页增强 / SayangChun</title>
+    <title>Edge-Better / SayangChun</title>
     <link rel="icon" type="image/png" href="../../avatar.png">
     <link rel="stylesheet" href="../../assets/style.css">
     <script src="../../assets/nav.js"></script>
 </head>
 <body>
     <div class="container">
-        <a class="back-link" href="../../achievements.html">&larr; 返回成果</a>
+        <a class="back-link" href="../../achievements.html">&larr; Back to work</a>
 
-        <h1>Edge-Better · Edge 书签新标签页增强</h1>
-        <p class="entry-date">2026年10月</p>
+        <h1>Edge-Better · bookmarks open in a new tab</h1>
+        <p class="entry-date">October 2026</p>
 
         <div class="entry-content">
-            <p>让 Edge 的书签<strong>在新标签页打开、当前页不被覆盖</strong>的浏览器扩展。起点是复刻一个闭源插件（Vitaliy Potapov 的「在新标签页中打开书签」，2.1 万+ 用户、微软精选认证），然后修掉它已知的问题、补上几个缺的功能。全部数据本地处理，不外发。</p>
-            <p><strong>核心机制：</strong>开启后为所有 http(s) 书签 URL 插入 <code>newtab@</code> 标记——放在 URL 的 userinfo 位置（<code>https://newtab@example.com/a</code>）。浏览器会把 userinfo 原样带进网络层，所以 <code>webNavigation</code> 能命中；而 userinfo 本身被浏览器忽略，这正是「关掉扩展后书签仍然能正常打开」的原因，也是「卸载安全」的来源——原插件卸载不还原会留下一批打不开的书签。</p>
-            <p><strong>增强与修复：</strong>覆盖空白新标签页（Edge 默认 NTP、about:blank 等）时不叠加新标签；第三方新标签页（如 Momentum）可用正则加入覆盖规则；中键 / Ctrl 点击不再多开一个空白标签；编辑书签 URL 去掉 <code>newtab@</code> 即可手动豁免，不会被自动补回；<code>javascript:</code>、<code>edge://</code>、<code>file:</code> 等非 http(s) 书签不改写。</p>
-            <p><strong>最难的一块是「当前页不能刷新」。</strong>MV3 的 Service Worker 空闲 30 秒就被回收，用户点书签时才唤醒它，冷启动几十到上百毫秒——那时导航早已提交，取消无从谈起。而且浏览器提交一次导航期间没空处理扩展的 <code>tabs.update</code>，晚一点点取消就会排到提交后面，退化成整页重载。项目用了三层防线：<code>chrome.alarms</code> 30 秒周期保活 SW 让多数点击走热路径；热路径上<strong>零 await</strong> 直接 <code>tabs.update</code> 到「原 URL + #fragment」（同文档导航，DOM 与滚动位置完整保留）；冷路径先开新标签、等导航落定后 <code>tabs.goBack()</code>，让原页从 bfcache 恢复而不是重载。</p>
-            <p>还踩过一个坑：<strong>不用 DNR</strong>。声明式规则的 block / redirect 都要先提交一个中间页，中间页一提交就卸载当前页，反而制造了要修的那个 bug。</p>
-            <p><strong>测试方式：</strong>MV3 在挂调试器时会保活 SW，所以开发者工具里根本看不到冷启动问题。项目自带 <code>tools/harness-real.cjs</code>，用 <code>child_process</code> 起一个<strong>不接任何调试器</strong>的独立 Edge，测试页自己把文档身份汇报给本地服务器，事后只看服务器日志判断：原页 load 次数是否不变、<code>pagehide/pageshow persisted=true</code> 是否成立、新标签是否只加载一次。</p>
-            <p><strong>v0.3.x 的两个增量（2026-11-04）：</strong>v0.3.0 加入「<strong>触控板捏合放大局部内容</strong>」——桌面 Edge 默认把捏合当整页缩放、会重排布局，扩展改为接管 <code>ctrl+wheel</code>，用 <code>transform</code> 只放大可视区域、布局不变，接近手机手感，可全局关闭或按域名排除。v0.3.1 修的是一个隐蔽回归：取消导航用的同文档 fragment 导航会触发 <code>popstate</code> / <code>hashchange</code>，SPA（直播站基本都是）当成路由变化重新渲染，把播放器暂停了，于是「点书签新开标签」会让正在看的直播断掉；现在由内容脚本在<strong>捕获阶段静默这两个事件</strong>，页面完全感知不到。同时把 SW 保活从 30 秒闹钟改为内容脚本心跳，冷启动竞态大幅减少。真机回归 18/18 通过。</p>
-            <p>当前版本 <strong>v0.3.1</strong>。</p>
-            <p>仓库：<a href="https://github.com/SayangChun/Edge-Better" target="_blank" rel="noopener noreferrer">github.com/SayangChun/Edge-Better</a></p>
-            <p class="ai-note">说明：项目说明根据仓库 README、版本历史与 2026-10～11 提交记录由 AI 整理扩写；后续以仓库正文为准。</p>
+            <p>An Edge extension that opens a bookmark in a new tab <strong>without losing the page you're on</strong>. It started as a rebuild of a closed-source add-on — Vitaliy Potapov's "open bookmarks in a new tab", 21k+ users, Microsoft certified — and then fixed its known problems and added what was missing. Everything is processed locally.</p>
+            <p><strong>The mechanism.</strong> When enabled, every http(s) bookmark URL gets a <code>newtab@</code> marker inserted at the userinfo position: <code>https://newtab@example.com/a</code>. Browsers pass userinfo through to the network layer, so <code>webNavigation</code> can see it; browsers also ignore userinfo themselves, which is exactly why bookmarks still work after you disable or uninstall the extension. The original add-on, if uninstalled without cleanup, leaves a trail of bookmarks that no longer open.</p>
+            <p><strong>What was added.</strong> Blank new-tab pages get replaced rather than stacked on; third-party new-tab pages (Momentum and friends) can be matched by regex; middle-click and Ctrl-click no longer spawn an extra blank tab; editing a bookmark's URL to drop the marker exempts it permanently; and non-http(s) bookmarks (<code>javascript:</code>, <code>edge://</code>, <code>file:</code>) are left alone.</p>
+            <p><strong>The hard part: the current page must not reload.</strong> MV3 evicts the service worker after 30 seconds idle. A bookmark click wakes it cold — tens to hundreds of milliseconds — by which time the navigation has already committed, and while the browser is committing a navigation it has no capacity to process the extension's <code>tabs.update</code>. Miss that window by a few milliseconds and the cancel lands after the commit, degrading into a full page reload. Three layers of defence:</p>
+            <ul>
+                <li><strong>Keep-alive.</strong> A <code>chrome.alarms</code> tick every 30 seconds resets the idle timer, so most clicks take the warm path with no flicker at all.</li>
+                <li><strong>Zero-await hot path.</strong> Redirect to "original URL + <code>#fragment</code>" — a same-document navigation. The DOM and scroll position survive; nothing unloads.</li>
+                <li><strong>Cold-path fallback.</strong> Open the new tab first, then <code>tabs.goBack()</code> once the navigation settles. Going back through bfcache restores the page rather than reloading it — verified with <code>pageshow persisted=true</code> and an unchanged document id.</li>
+            </ul>
+            <p><strong>One design decision worth naming:</strong> declarative net request was ruled out. Both block and redirect require committing an intermediate page first, and that commit is precisely what unloads the current page — the fix would recreate the bug.</p>
+            <p><strong>Testing outside devtools.</strong> MV3 keeps the service worker alive while a debugger is attached, so the cold-start bug is invisible in devtools — and Playwright-driven tests can't reproduce it either. The repo ships a harness that spawns a separate Edge with no debugger attached, has the test page report its own document identity to a local server, and judges purely from the server log: load count unchanged, bfcache round trip observed, new tab loaded exactly once.</p>
+            <p>Current version: v0.3.1 — pinch-to-zoom on a page region, and bookmark clicks no longer interrupt a page that's playing audio or video.</p>
+            <p>Repo: <a href="https://github.com/SayangChun/Edge-Better" target="_blank" rel="noopener noreferrer">github.com/SayangChun/Edge-Better</a></p>
+            <p class="ai-note">Note: compiled by AI from the repository README, version history and the 2026-10 to 2026-11 commits.</p>
         </div>
     </div>
 </body>
