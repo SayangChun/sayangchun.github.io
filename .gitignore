@@ -1,5 +1,6 @@
-# Local working directories — not published
+# 本地工作目录，不发布到线上
 .workbuddy-ai/
+.workbuddy/
 
-# Generated at runtime by blog_editor.pyw when you hit Preview
+# blog_editor.pyw 点「预览」时生成的临时文件
 _preview.html
