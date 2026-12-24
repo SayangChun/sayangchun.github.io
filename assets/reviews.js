@@ -5,12 +5,12 @@
    reviews.html#type=game&verdict=not-recommended */
 (function () {
     var TYPE_LABELS = {
-        game: 'Games',
-        book: 'Books',
-        movie: 'Films',
-        anime: 'Animation',
-        series: 'Series',
-        music: 'Music'
+        game: '游戏',
+        book: '书',
+        movie: '电影',
+        anime: '动画',
+        series: '剧集',
+        music: '音乐'
     };
     var TYPE_ICONS = {
         game: '🎮',
@@ -21,8 +21,8 @@
         music: '🎧'
     };
     var VERDICT_LABELS = {
-        recommended: '👍 Recommended',
-        'not-recommended': '👎 Not recommended'
+        recommended: '👍 推荐',
+        'not-recommended': '👎 不推荐'
     };
 
     var state = { type: 'all', verdict: 'all' };
@@ -48,8 +48,7 @@
             return c.getAttribute('data-verdict') === 'recommended';
         }).length;
         var pct = cards.length ? Math.round((rec / cards.length) * 100) : 0;
-        el.textContent = cards.length + (cards.length === 1 ? ' review · ' : ' reviews · ')
-            + rec + ' recommended (' + pct + '%)';
+        el.textContent = '共 ' + cards.length + ' 篇评测 · ' + rec + ' 篇推荐（' + pct + '%）';
     }
 
     /* 类型按钮只列出实际有条目的类型，按预定义顺序排列 */

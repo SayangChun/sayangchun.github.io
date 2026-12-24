@@ -1,179 +1,179 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Work / SayangChun</title>
+    <title>成果 / SayangChun</title>
     <link rel="icon" type="image/png" href="avatar.png">
     <link rel="stylesheet" href="assets/style.css">
     <script src="assets/nav.js"></script>
 </head>
 <body>
     <div class="container">
-        <h1>Work</h1>
+        <h1>成果</h1>
 
         <div class="skills-box">
-            <span class="skills-box-title">Live sites · hosted under this domain, no download needed</span>
+            <span class="skills-box-title">本站子站 · 挂在这个域名下，点开即用</span>
             <ul class="skills-list">
-                <li><strong><a href="https://sayangchun.github.io/FIRE-Progress/">FIRE-Progress</a>:</strong> three FIRE thresholds, asset trajectory and the life plan behind the numbers, rebuilt every hour.</li>
-                <li><strong><a href="https://sayangchun.github.io/sp500-dca/">S&amp;P 500 DCA Tracker</a>:</strong> NAV, units held, P&amp;L and the accumulation curve for a daily index-fund purchase plan.</li>
-                <li><strong><a href="https://sayangchun.github.io/sp500-premium/">S&amp;P 500 Premium</a>:</strong> real premium rate for on-exchange S&amp;P 500 ETFs, with the overnight US session priced back in.</li>
+                <li><strong><a href="https://sayangchun.github.io/FIRE-Progress/">FIRE 进度看板</a>：</strong>三个门槛的 FIRE 进度、资产走势与生活规划，每小时自动更新。</li>
+                <li><strong><a href="https://sayangchun.github.io/sp500-dca/">标普500 定投看板</a>：</strong>每日定投的净值、份额、盈亏与累计曲线，按境内基金实际开放申购口径计算。</li>
+                <li><strong><a href="https://sayangchun.github.io/sp500-premium/">标普500 真实溢价率</a>：</strong>用期货补齐 QDII 净值时差的 5 只场内基金溢价看板，数据每 5 分钟自动回写。</li>
             </ul>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/fire-progress.html">FIRE-Progress</a>
-                <span class="entry-date">October 2026</span>
+                <a class="entry-title" href="posts/achievements/fire-progress.html">FIRE-Progress · FIRE 进度看板</a>
+                <span class="entry-date">2026年10月</span>
             </div>
             <div class="entry-content">
-                <p>A dashboard that answers "how far am I from financial independence", rebuilt hourly by GitHub Actions. It separates <strong>three thresholds</strong> instead of collapsing them into one percentage: a departure threshold (can I leave), barista FIRE (can I work part-time only), and full FIRE (can I stop working entirely). Assets currently ¥29,095.46 — 53.8% of the departure threshold, 16.1% of barista FIRE, 7.6% of full FIRE. Ships with five documents covering the life plan, the timeline, a 130+ item spending checklist and the implementation.</p>
+                <p>把「离 FIRE 还有多远」做成每小时自动更新的看板。并列给出三个门槛——<strong>出发门槛 ¥54,113</strong>（主进度，完成度 <strong>53.8%</strong>）、咖啡师 FIRE ¥180,837（16.1%）、完全 FIRE ¥382,605（7.6%）；当前资产 <strong>¥29,095.46</strong>，月开销 ¥1,371（15 项，房租按含取暖与物业的全包价）。新增打工度假（WHV）路线，应急储备从活钱拆出单列；另有两段式路线、五份配套文档与变更归档。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/sp500-premium.html">S&amp;P 500 Premium · real premium rate for on-exchange ETFs</a>
-                <span class="entry-date">October 2026</span>
+                <a class="entry-title" href="posts/achievements/sp500-premium.html">sp500-premium · 标普500场内基金真实溢价率</a>
+                <span class="entry-date">2026年10月</span>
             </div>
             <div class="entry-content">
-                <p>Most apps quote a QDII premium as "today's on-exchange price ÷ last night's NAV" — which ignores the overnight US session entirely. This dashboard prices that gap back in using S&amp;P 500 futures: the overnight leg from the spot daily series, the intraday leg from E-mini futures, then the premium off the reconstructed NAV. Tested against HaoETF's official figures, error ≤0.1%. Five ETFs and LOFs, computed in the browser with no backend.</p>
+                <p>只看标普500指数的场内基金<strong>真实溢价率</strong>看板。QDII 净值按美股交易日披露、次日晚间才公布，而 A 股白天先交易——券商 App 的「溢价率」拿今天场内价除以昨晚净值，隔夜美股涨跌完全没算进去。项目用<strong>标普500期货</strong>把这段时差补上（隔夜段走现货日线、今日段走 E-mini 期货），实测与 HaoETF 官方口径误差 ≤0.1%。跟踪 5 只 ETF / LOF，纯浏览器端秒级计算、无服务端；数据快照由 Actions 每 5 分钟回写，另附平台口径调研报告。<strong>静态站已上线</strong>。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/edge-better.html">Edge-Better · bookmarks open in a new tab</a>
-                <span class="entry-date">October 2026</span>
+                <a class="entry-title" href="posts/achievements/edge-better.html">Edge-Better · Edge 书签新标签页增强</a>
+                <span class="entry-date">2026年10月</span>
             </div>
             <div class="entry-content">
-                <p>An Edge extension that opens bookmarks in a new tab without losing the page you're on. Rebuilt from the published behaviour of a closed-source add-on (21k+ users, Microsoft certified) and extended: blank new-tab pages get replaced instead of stacked, third-party new-tab pages can be matched by regex, middle-click no longer spawns a blank tab, and bookmarks survive an uninstall. The hard part is MV3's 30-second service-worker eviction — solved with three layers of defence so a bookmark click never reloads the current page. Now at v0.3.1, with pinch-to-zoom and no more interrupting video playback.</p>
+                <p>让 Edge 书签<strong>在新标签页打开、当前页不被覆盖</strong>的浏览器扩展：复刻一个闭源插件（2.1 万+ 用户）并修掉它的问题，补上覆盖空白新标签页、中键不多开、卸载安全等能力。技术核心是 MV3 的 Service Worker 30 秒空闲回收——点书签时冷启动会让导航先提交，项目用<strong>三层防线</strong>（保活 / 零 await 热路径 / 冷路径走 bfcache）解决「点书签导致当前页刷新」。<strong>v0.3.x</strong> 又加了触控板捏合局部放大，并修掉「点书签打断直播播放」。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/reading.html">Reading · reading log synced to a public shelf</a>
-                <span class="entry-date">November 2026</span>
+                <a class="entry-title" href="posts/achievements/reading.html">Reading · 阅读记录自动同步</a>
+                <span class="entry-date">2026年11月</span>
             </div>
             <div class="entry-content">
-                <p>A private reading list that publishes itself: a daily job reads the private source, filters to finished books only, and rewrites a public README into a shelf with ratings and review snippets. Nothing half-read leaks out, and the public repo never sees the raw list.</p>
+                <p>把私有读书记录仓库里的书架<strong>每日自动同步</strong>成公开 README：封面墙、书目表与折叠书评，只展示已读，在读 / 想读 / 弃读的 23 本移到 <code>SHELF.md</code>。生成器适配 frontmatter 与按目录存放的 Markdown；源库不可达时安全跳过同步，不覆盖已有内容。当前 <strong>6 本已读、4 篇书评、累计约 40 小时</strong>。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/sp500-cn-comparison.html">sp500-cn-comparison · looking through China-domiciled S&amp;P 500 products</a>
-                <span class="entry-date">September 2026</span>
+                <a class="entry-title" href="posts/achievements/sp500-cn-comparison.html">sp500-cn-comparison · 境内标普500标的穿透对比</a>
+                <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>Ten China-domiciled products tracking the S&amp;P 500, compared on what the disclosure actually hides: real participation rate, weighted all-in fee, and on-exchange premium — then scored across five weighted dimensions. As of the October 22 data cut, Boshi ETF leads at 89.70 while Huaxia fell from first to fourth; on-exchange premiums widened to 6.83%–8.15%, cutting effective participation to 92.3%–93.5%. Hand-drawn SVG charts, plus a per-fund deep dive on manager behaviour and tracking purity.</p>
+                <p>把境内跟踪标普500的 10 只标的从中期报告穿透出「真实参与率 / 加权综合费率 / 场内溢价」，再做五维加权打分。<strong>2026-10-30 三季报更新</strong>（基准日 9-30）：排名几乎没变，博时 ETF 仍居首（89.56），前四仍是场内 ETF；季末四只 ETF 溢价一度冲到 <strong>7.72%–10.21%</strong>，10-22 回落到 6.83%–8.15%。季报不披露期货合约市值，参与率 / 费率只能沿用中报口径。11 月新增<strong>逐只深度剖析</strong>（基金经理与操作、追踪纯度、成本让利、对持有人的态度）。含手写 SVG 图表与在线版。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/sp500-dca.html">S&amp;P 500 daily purchase tracker</a>
-                <span class="entry-date">September 2026</span>
+                <a class="entry-title" href="posts/achievements/sp500-dca.html">标普500 每日定投跟踪</a>
+                <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>Automated tracking of a daily purchase plan in China-domiciled S&amp;P 500 index funds. NAV and subscription status come from the fund disclosure site; GitHub Actions recomputes holdings and commits the result. The rules follow how these funds actually work onshore — only executed on trading days when subscription is open, confirmed at the T-day NAV and settled T+2. Currently 76 executed trading days, ¥1,519.24 contributed, −6.65% cumulative.</p>
+                <p>自动跟踪标普500 QDII 场外基金的每日定投：数据取自天天基金官方净值与申购状态，GitHub Actions 定时重算持仓并提交；按境内基金实际开放申购口径计算（仅交易日且开放申购才执行，QDII 按 T 日净值确认、T+2 到账），附 SVG 定投曲线与在线看板。截至净值日 2026-12-10：<strong>76 个定投交易日</strong>，累计投入 ¥1,519.24、市值 ¥1,418.18、<strong>-6.65%</strong>。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/fire-agent.html">FIRE-Agent · a portable AI financial adviser</a>
-                <span class="entry-date">September 2026</span>
+                <a class="entry-title" href="posts/achievements/fire-agent.html">FIRE-Agent · 可移植的 AI 财务顾问</a>
+                <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>A FIRE methodology, formulas, risk framework and financial-profile template packed into a portable knowledge bundle that runs on the AI platform you already pay for — no API key, no server, no extra subscription. Covers FIRE number and progress, savings rate, FIRE age, bear/base/bull scenarios, 10,000-run Monte Carlo success rates, and reverse planning ("what do I need to retire at 45?"). Deterministic maths is done in code, not estimated by the model. 86 unit tests.</p>
+                <p>把 FIRE 方法论、计算公式、风险框架与财务画像模板打包成一套可移植知识包，直接跑在你已有的 ChatGPT / Gemini / Claude 上——无需 API Key、服务器或额外订阅；支持 FIRE 数值与进度、储蓄率、FIRE 年龄、熊 / 中 / 牛情景、万次蒙特卡洛成功率与「45 岁退休需要什么」的逆向规划。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/sp500-quota-watch.html">S&amp;P 500 subscription quota monitor</a>
-                <span class="entry-date">September 2026</span>
+                <a class="entry-title" href="posts/achievements/sp500-quota-watch.html">标普500 场外额度监控</a>
+                <span class="entry-date">2026年9月</span>
             </div>
             <div class="entry-content">
-                <p>Watches subscription quotas across 14 China-domiciled S&amp;P 500 funds, polling every 20 minutes during trading hours and pushing a notification only when something changes. Zero third-party dependencies, runs free on GitHub Actions, and refreshes a live quota table in the repo README. Quotas in this market move fast — the snapshot went from five buyable funds and ~¥220/day down to three funds and ~¥20/day.</p>
+                <p>监控 14 只标普500场外基金（摩根 / 博时 / 易方达 / 天弘 / 华夏 / 国泰）的申购额度与赎回状态：工作日交易时段每 20 分钟密集检测，额度变动即经 Server酱 / Bark 推送；零第三方依赖，适合 GitHub Actions 免费托管，README 实时额度表随检测自动刷新。当前仅 <strong>3 只可买、人民币份额合计约 20 元/日</strong>（截至 2026-11-13 未变）。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
                 <a class="entry-title" href="posts/achievements/universal-ai-memory-vault.html">Universal AI Memory Vault</a>
-                <span class="entry-date">August 2026</span>
+                <span class="entry-date">2026年8月</span>
             </div>
             <div class="entry-content">
-                <p>A vendor-neutral long-term memory layer: Claude, ChatGPT and others read and write <strong>one shared store</strong> over MCP, while ownership, access control and audit stay with you. Single-user private vault, vendor-neutral memory types, every mutation versioned and logged, export / import / wipe as first-class features. Next.js 16 + Supabase (Postgres + pgvector).</p>
+                <p>跨平台 AI 长期记忆层：Claude / ChatGPT 等通过 MCP 读写<strong>同一份</strong>记忆库，数据归属、访问控制与变更审计都在自己手里；单用户私有保险库、记忆类型厂商中立、每次变更版本化并写入审计日志，支持导出 / 导入 / 一键清空。Next.js 16 + Supabase（Postgres + pgvector）。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/amanogawa-saya-desktop.html">Saya · desktop companion</a>
-                <span class="entry-date">July 2026</span>
+                <a class="entry-title" href="posts/achievements/amanogawa-saya-desktop.html">天之川沙夜 · 桌面陪伴</a>
+                <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>A Windows Electron desktop pet built on VPet-style frame animation: side dock, weighted behaviour chains, crouch/lie/prone rest poses and screen-zone idle states. It remembers what you like to be called and uses it in conversation. Pure companionship, run locally with <code>npm start</code>.</p>
+                <p>Windows Electron 全身桌宠（VPet 帧动画）：侧栏 Dock、行为动作链、蹲躺趴等低位姿势与屏幕分区 idle。<strong>2026-10-30 起改为长期陪伴</strong>：移除付费 LLM 引擎，换成本地离线台词引擎、事实卡与约定跟进记忆；新增五维情绪、程序化连续动画与「直播感」主动絮叨。纯陪伴、全离线，本地 <code>npm start</code> 运行。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/health.html">Health · what I've settled on</a>
-                <span class="entry-date">July 2026</span>
+                <a class="entry-title" href="posts/achievements/health.html">健康生活 · 我的认识</a>
+                <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>A personal health checklist kept as a GitHub README: a fixed 0:00–8:00 sleep window, ≥150 minutes of moderate exercise per week, diet, no smoking or drinking, mental hygiene. Includes daily and weekly checklists. Read-only repo, not medical advice.</p>
+                <p>GitHub README 驱动的个人健康清单：固定 0:00–8:00 睡眠窗口、每周 ≥150 分钟中等强度运动、饮食 / 不烟酒 / 心理与卫生等，附每日每周对照表；仅仓库阅读，非医疗建议。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/ai-character-memory.html">AI memory migration</a>
-                <span class="entry-date">July 2026</span>
+                <a class="entry-title" href="posts/achievements/ai-character-memory.html">AI 记忆迁移</a>
+                <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>A one-shot tool that turns scattered chat-platform memory into a local <code>.memory.md</code> file: export everything from the old AI, paste and parse, download, then hand it to the new one. The site is a converter, not a cloud memory store.</p>
+                <p>一次性把各网页端 AI 记忆整理成本地 <code>.memory.md</code>：旧 AI 全量导出 → 粘贴解析 → 下载带走；换平台直接发给新 AI 恢复，本站非云端记忆库。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/powerlaw.html">PowerLaw</a>
-                <span class="entry-date">July 2026</span>
+                <a class="entry-title" href="posts/achievements/powerlaw.html">PowerLaw · 幂律</a>
+                <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>A standalone site on power laws: the mathematics (scale invariance, heavy tails, no characteristic scale), the contrast with the normal distribution, applications across society, economics, nature and daily life, and a set of extensible examples. Vite + React, deployed on Vercel.</p>
+                <p>独立主题站：幂律数学本质、正态对照、社会 / 经济 / 自然 / 生活应用、可扩展事例集与生活哲学；Vite + React，部署于 Vercel。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/amanogawa-saya.html">Amanogawa · character site</a>
-                <span class="entry-date">July 2026</span>
+                <a class="entry-title" href="posts/achievements/amanogawa-saya.html">天之川沙夜 角色展示站</a>
+                <span class="entry-date">2026年7月</span>
             </div>
             <div class="entry-content">
-                <p>A character site with profile, gallery, letters, a companion page and an affinity system in one static build: birthday night, a place to leave worries, progress export. Starfield visuals built around the character's heterochromia. Deployed on Vercel.</p>
+                <p>角色档案、图集、星笺、陪伴 / 浮窗与好感一体的静态站；含生日特别夜、心事安放、进度导出；星空视觉 + 异色瞳主轴，部署于 Vercel。</p>
             </div>
         </div>
 
         <div class="entry">
             <div class="entry-header">
-                <a class="entry-title" href="posts/achievements/lanqiao-cup-2026.html">17th Lanqiao Cup · National First Prize</a>
-                <span class="entry-date">June 2026</span>
+                <a class="entry-title" href="posts/achievements/lanqiao-cup-2026.html">第十七届蓝桥杯全国一等奖</a>
+                <span class="entry-date">2026年6月</span>
             </div>
             <div class="entry-content">
-                <p>Java Software Development, Group B (undergraduate): First Prize in Beijing and National First Prize — a verifiable checkpoint on algorithms and engineering fundamentals.</p>
+                <p>Java 软件开发 B 组：北京市一等奖、全国一等奖——算法与工程基础的可验证节点。</p>
             </div>
         </div>
 
-        <!-- Copy an .entry block above to add a new piece of work -->
+        <!-- 复制上面的 .entry 块即可新增一项成果 -->
 
-        <p class="ai-note">Note: summaries and parts of the detail pages were compiled by AI from each project's README and public information. See the note at the end of each detail page for its source.</p>
+        <p class="ai-note">说明：列表摘要与部分详情介绍根据项目 README / 公开信息由 AI 整理扩写，本轮同步区间 2026-10-28～12-12；以各详情页文末标注为准。</p>
     </div>
 </body>
 </html>

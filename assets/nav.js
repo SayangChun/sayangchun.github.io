@@ -25,11 +25,11 @@
 
     function buildNav() {
         var navItems = [
-            { file: 'index.html', label: 'Profile' },
-            { file: 'achievements.html', label: 'Work' },
-            { file: 'updates.html', label: 'Updates' },
-            { file: 'reviews.html', label: 'Reviews' },
-            { file: 'workflow.html', label: 'Workflow' }
+            { file: 'index.html', label: '简历' },
+            { file: 'achievements.html', label: '成果' },
+            { file: 'updates.html', label: '动态' },
+            { file: 'reviews.html', label: '评测' },
+            { file: 'workflow.html', label: '工作流' }
         ];
 
         var path = window.location.pathname.split('/').pop() || 'index.html';
@@ -40,7 +40,8 @@
             var a = document.createElement('a');
             a.href = resolve(item.file);
             a.textContent = item.label;
-            if (path === item.file) {
+            /* en.html 是简历英文版，仍高亮「简历」 */
+            if (path === item.file || (item.file === 'index.html' && path === 'en.html')) {
                 a.className = 'active';
             }
             nav.appendChild(a);

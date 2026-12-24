@@ -1,49 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Workflow / SayangChun</title>
+    <title>工作流 / SayangChun</title>
     <link rel="icon" type="image/png" href="avatar.png">
     <link rel="stylesheet" href="assets/style.css">
     <script src="assets/nav.js"></script>
 </head>
 <body>
     <div class="container">
-        <h1>Workflow</h1>
+        <h1>工作流</h1>
 
         <div class="entry">
             <div class="entry-header">
-                <span class="entry-title">AI</span>
+                <span class="entry-title">AI 方面</span>
             </div>
             <div class="entry-content">
-                <p>Tokens are a resource: spend as few as possible without hurting the result. For work that must be right, the native Grok Build CLI comes first — the cost feels more controllable there. When quota is loose, Gemini for long conversations and search; hard code questions to Claude; ChatGPT in the browser for everyday tasks and images. On the desktop, <strong>WorkBuddy</strong> is the daily driver — plenty of quota and comfortable to work in; OpenCode / Codex / Antigravity are the fallbacks when quota runs short.</p>
-                <p class="ai-note">Note: the overview was compiled by AI from public posts and the existing tool list; the per-tool breakdown reflects actual usage.</p>
+                <p>Token 就是资源：在保证任务质量的前提下尽量省消耗。重要交付优先原生 Grok Build CLI（体感成本更可控）；额度宽松时用 Gemini 深度聊与搜索减压；代码难题找 Claude；网页 ChatGPT 处理日常与出图。GUI 侧日常主力是 <strong>WorkBuddy</strong>——额度充足，用起来比较舒适；OpenCode / Codex / Antigravity 按额度兜底。</p>
+                <p class="ai-note">说明：本段总述根据 X 相关发言与既有工具列表由 AI 归纳扩写；下方分项工具列表以本人实际用法为准。</p>
                 <div class="skills-box">
-                    <span class="skills-box-title">Browser</span>
+                    <span class="skills-box-title">网页版</span>
                     <ul class="skills-list">
-                        <li><strong>ChatGPT:</strong> everyday questions, image generation, working a specific problem in depth</li>
-                        <li><strong>Gemini:</strong> deep search, one-off questions, long chats with the agent (loose quota, good for decompressing)</li>
-                        <li><strong>Gemini Notebook:</strong> learning and condensing material</li>
-                        <li><strong>Claude:</strong> code questions and anything genuinely hard</li>
-                        <li><strong>Grok:</strong> rarely in the browser — quota is better spent on Grok Build</li>
+                        <li><strong>ChatGPT：</strong>日常生活问题、生成图片、深入讨论特定问题</li>
+                        <li><strong>Gemini：</strong>深度搜索、提问一次性问题，AI 智能体助手畅聊（额度宽松，适合长时间对话减压）</li>
+                        <li><strong>Gemini Notebook：</strong>学习和归纳知识</li>
+                        <li><strong>Claude：</strong>有关代码的问题、复杂问题</li>
+                        <li><strong>Grok：</strong>网页端少用，把额度留给 Grok Build</li>
                     </ul>
                 </div>
 
                 <div class="skills-box">
-                    <span class="skills-box-title">Desktop</span>
+                    <span class="skills-box-title">GUI</span>
                     <ul class="skills-list">
-                        <li><strong>WorkBuddy:</strong> the daily driver — generous quota, comfortable to use, fine for long continuous sessions</li>
-                        <li><strong>OpenCode:</strong> coding on straightforward problems</li>
-                        <li><strong>Codex:</strong> when the above runs out of quota</li>
-                        <li><strong>Antigravity:</strong> likewise, as a further fallback</li>
+                        <li><strong>WorkBuddy：</strong>日常主力；额度充足，用起来比较舒适，适合长时间连续作业</li>
+                        <li><strong>OpenCode：</strong>基础问题的编码</li>
+                        <li><strong>Codex：</strong>前者额度不够时使用</li>
+                        <li><strong>Antigravity：</strong>前者额度不够时使用</li>
                     </ul>
                 </div>
 
                 <div class="skills-box">
                     <span class="skills-box-title">CLI</span>
                     <ul class="skills-list">
-                        <li><strong>Grok Build:</strong> for work where a mistake is expensive; the native CLI first, to keep token use lean</li>
+                        <li><strong>Grok Build：</strong>任务重要、不允许出现差错时使用；优先原生 CLI 以优化 token 消耗</li>
                     </ul>
                 </div>
             </div>
@@ -51,14 +51,14 @@
 
         <div class="entry">
             <div class="entry-header">
-                <span class="entry-title">Knowledge</span>
+                <span class="entry-title">知识库方面</span>
             </div>
             <div class="entry-content">
                 <div class="skills-box">
                     <ul class="skills-list">
-                        <li><strong>Obsidian + WebDAV:</strong> personal notes, backed up to the cloud</li>
-                        <li><strong>LLM-Efficiency:</strong> public notes on token and cost efficiency, in Chinese and English — see GitHub</li>
-                        <li><strong>Health:</strong> a public health checklist kept as a README — see GitHub</li>
+                        <li><strong>Obsidian + WebDav：</strong>个人笔记云备份</li>
+                        <li><strong>LLM-Efficiency：</strong>公开的 Token / 成本效率实践文档（中英），见 GitHub</li>
+                        <li><strong>Health：</strong>公开的健康生活方式清单（README），见 GitHub</li>
                     </ul>
                 </div>
             </div>
@@ -66,16 +66,16 @@
 
         <div class="entry entry-last">
             <div class="entry-header">
-                <span class="entry-title">Engineering &amp; shipping</span>
+                <span class="entry-title">工程与发布</span>
             </div>
             <div class="entry-content">
-                <p>Main products and sites: Git to GitHub, static and front-end work mostly on Vercel's free domain. Short thoughts go to X (@SayangChun); anything longer comes back here as a review or an update.</p>
+                <p>主线产品与站点：Git 推 GitHub，静态 / 前端多走 Vercel 免费域名；想法与短思考发 X（@SayangChun），较长条目沉淀回本站「评测 / 动态」。</p>
                 <div class="skills-box">
                     <ul class="skills-list">
-                        <li><strong>Version control:</strong> GitHub</li>
-                        <li><strong>Deployment:</strong> Vercel</li>
-                        <li><strong>Domain:</strong> Vercel — free for now, paid later if it earns it</li>
-                        <li><strong>Social:</strong> X · <a href="https://x.com/SayangChun" target="_blank" rel="noopener noreferrer">@SayangChun</a></li>
+                        <li><strong>版本控制：</strong>GitHub</li>
+                        <li><strong>部署：</strong>Vercel</li>
+                        <li><strong>域名：</strong>Vercel（目前先用免费的，以后有需要再换付费域名）</li>
+                        <li><strong>社交平台：</strong>X · <a href="https://x.com/SayangChun" target="_blank" rel="noopener noreferrer">@SayangChun</a></li>
                     </ul>
                 </div>
             </div>
