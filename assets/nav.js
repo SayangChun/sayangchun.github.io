@@ -29,7 +29,8 @@
             { file: 'achievements.html', label: '成果' },
             { file: 'updates.html', label: '动态' },
             { file: 'reviews.html', label: '评测' },
-            { file: 'workflow.html', label: '工作流' }
+            { file: 'workflow.html', label: '工作流' },
+            { file: 'reading/', label: '阅读' }
         ];
 
         var path = window.location.pathname.split('/').pop() || 'index.html';
