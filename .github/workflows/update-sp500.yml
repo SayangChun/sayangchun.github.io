@@ -19,11 +19,13 @@ permissions:
 
 concurrency:
   group: update-sp500-comparision
-  cancel-in-progress: false
+  # 新版本脚本/修复推送时取消还在抓数阶段卡住的旧运行（提交推送只在最后一步原子发生，取消安全）
+  cancel-in-progress: true
 
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     env:
       PYTHONDONTWRITEBYTECODE: "1"
     steps:
@@ -65,10 +67,23 @@ jobs:
           assert len(d.get("listed", [])) == 5, "listed count must be 5"
           assert len(d.get("otc", [])) == 16, "otc count must be 16"
           assert d.get("nav_asof") and d.get("generated_at"), "missing dates"
+          for x in d["listed"]:
+              assert x.get("price") is not None and x.get("nav") is not None, f"missing price/nav for {x['code']}"
+              assert x.get("mgmt_fee") is not None and x.get("cust_fee") is not None, f"missing fee for {x['code']}"
+          for x in d["otc"]:
+              assert x.get("nav") is not None, f"missing nav for {x['code']}"
+              assert x.get("mgmt_fee") is not None, f"missing mgmt_fee for {x['code']}"
+          max_lcd = max(x["last_close_date"] for x in d["listed"])
+          dates = d["history"]["dates"]
+          for code, s in d["history"]["series"].items():
+              non_null = sum(1 for v in s["a"][-250:] if v is not None)
+              assert non_null >= 150, f"too few history points for {code}: {non_null}"
+              last_d = max((dates[i] for i, v in enumerate(s["a"]) if v is not None), default=None)
+              assert last_d and (max_lcd == last_d or (dates.index(max_lcd) - dates.index(last_d)) <= 3), f"stale series for {code}: {last_d} vs {max_lcd}"
           h = open("sp500-cn-comparision/index.html", encoding="utf-8").read()
           assert "window.__FUND_DATA__" in h and "lv-chart" in h
           assert "__LIVE_PANEL__" not in h and "__LISTED_ROWS__" not in h
-          print("OK: nav_asof =", d["nav_asof"], "generated_at =", d["generated_at"])
+          print("OK: nav_asof =", d["nav_asof"], "generated_at =", d["generated_at"], "warnings =", len(d.get("warnings") or []))
           PYEOF
 
       - name: 提交数据变更
