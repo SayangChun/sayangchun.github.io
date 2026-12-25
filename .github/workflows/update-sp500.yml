@@ -1,0 +1,112 @@
+name: 更新 /sp500-cn-comparision 官方数据与溢价走势
+
+on:
+  schedule:
+    # UTC 0-15 点 = 北京时间 08:00–23:59（覆盖 A 股盘中 09:30–15:00 与晚间 QDII 净值披露时段）
+    # 非整点分钟 :11 / :41 错峰；数据无实质变化时脚本与 git 均不产生提交。
+    - cron: "11,41 0-15 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "sp500-cn-comparision/scripts/**"
+      - "sp500-cn-comparision/README.md"
+      - ".github/workflows/update-sp500.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update-sp500-comparision
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 安装 Python 与 PDF 解析库
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+        python -m pip install --upgrade pip -q
+        pip install pdfplumber -q
+
+      - name: 脚本语法检查
+        run: |
+          python -B -m py_compile \
+            sp500-cn-comparision/scripts/official_data.py \
+            sp500-cn-comparision/scripts/build_site.py \
+            sp500-cn-comparision/scripts/build_live_panel.py
+
+      - name: 抓取最新官方数据（净值/行情/费率/限购/公告/溢价历史）
+        run: python -B sp500-cn-comparision/scripts/official_data.py
+
+      - name: 重建自包含静态页面
+        run: python -B sp500-cn-comparision/scripts/build_site.py
+
+      - name: 构建产物完整性校验
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open("sp500-cn-comparision/data/funds_premium.json", encoding="utf-8"))
+          assert len(d.get("listed", [])) == 5, "场内产品数量应为 5"
+          assert len(d.get("otc", [])) == 16, "场外人民币份额应为 16"
+          assert d.get("nav_asof") and d.get("generated_at"), "缺少净值日期或生成时间"
+          h = open("sp500-cn-comparision/index.html", encoding="utf-8").read()
+          assert "window.__FUND_DATA__" in h and 'id="lv-chart"' in h, "页面缺少新模块关键节点"
+          assert "__LIVE_PANEL__" not in h and "__LISTED_ROWS__" not in h, "存在未替换的模板占位符"
+          print("OK: nav_asof =", d["nav_asof"], "generated_at =", d["generated_at"])
+          PY
+
+      - name: 提交数据变更（只动本子目录的指定文件）
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sp500-cn-comparision/index.html \
+                  sp500-cn-comparision/data/funds_premium.json \
+                  sp500-cn-comparision/data/subscribe_status.json \
+                  sp500-cn-comparision/data/official_ann_cache.json
+          if git diff --cached --quiet; then
+            echo "核心数据无变化，跳过提交"
+            echo "committed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "chore(sp500): 更新官方净值、限购与溢价数据 $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:main
+          echo "committed=true" >> "$GITHUB_OUTPUT"
+
+      # 注意：由 GITHUB_TOKEN 推送的提交不会自动触发 pages-build-deployment，
+      # 因此显式调用 GitHub Pages API 为分支 main / 根目录请求一次构建（保留全站所有文件）。
+      - name: 请求 GitHub Pages 重新构建主站
+        if: steps.commit.outputs.committed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          api="https://api.github.com/repos/${GITHUB_REPOSITORY}/pages/builds"
+          for i in 1 2 3; do
+            code=$(curl -sS -o /tmp/pages_build.json -w "%{http_code}" \
+              -X POST \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$api" || echo "000")
+            echo "POST /pages/builds 第 ${i} 次 -> HTTP ${code}"
+            head -c 600 /tmp/pages_build.json || true
+            echo ""
+            if [ "$code" = "201" ] || [ "$code" = "200" ]; then
+              exit 0
+            fi
+            sleep 8
+          done
+          echo "Pages 构建请求未成功，工作流标红提醒（数据已提交到 main）"
+          exit 1

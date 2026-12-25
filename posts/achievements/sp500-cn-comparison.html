@@ -27,9 +27,10 @@
             <p><strong>工程与交付：</strong>纯 Python 流水线（下载定期报告 → 解析 PDF → 抓行情与份额净值 → 穿透计算 → 打分 → 生成图表 → 生成站点）。图表用<strong>手写 SVG</strong> 生成，不依赖 matplotlib 与中文字体，体积只有几十 KB、任何缩放下都清晰，能被 GitHub 直接内嵌渲染。另附一个备用推送工具，在 <code>git push</code> 被网络代理阻断时改走 GitHub API 提交。</p>
             <p><strong>已做的交叉验证：</strong>中报 3.2.1 披露的「过去六个月份额净值增长率」与独立拉取的日净值复算结果逐只核对一致（含分红调整）；场内收盘价用东方财富与腾讯行情两个源逐点核对；期末净资产均满足勾稽关系。</p>
             <p>局限也写在明面上：业绩比较基准口径不统一（同样标普500，博时写 NTR 得 6.60%、国泰/南方只有 6.16%），参与率只有期末一个时点，联接基金跑赢自家目标 ETF 的现象未解释，QDII 溢价率存在 T+1 披露时滞的口径陷阱。</p>
-            <p>在线版：<a href="https://4184f4d3d49841bbbea5ce00b8ba3263.sg2.agentos-app.run" target="_blank" rel="noopener noreferrer">打开即用（无需下载）</a><br>
+            <p><strong>2026-12-25 最新模块上线（本站固定子站）：</strong>新增默认首页「最新官方数据与溢价走势」：场内扩为 4 只 ETF + 易方达 LOF（161125 场内份额）共 5 只，场外补齐 16 只人民币份额（含 11 月/12 月新设的天弘 T <code>031530</code>、博时 T <code>031837</code>，T 类为投顾业务专属）；净值、行情、费率、限购与定投限额全部改查官方净值披露接口与基金公司公告 PDF 原文，并做多产品<strong>溢价率历史走势</strong>交互图。同时附两处口径更正：① 原 11-19 溢价用「A股收盘价 ÷ 同日 FSRQ 净值」混入了当夜尚未开盘的美股涨跌（11-19 博时旧口径 12.81% vs 对齐昨夜净值 10.56%），现已改存历史存档；② 此前「联接按目标 ETF 收盘价估值」的猜测经日净值回归证伪，联接按目标 ETF 净值传导。</p>
+            <p>在线版（本站固定子站，定时自动更新）：<a href="https://sayangchun.github.io/sp500-cn-comparision/" target="_blank" rel="noopener noreferrer">https://sayangchun.github.io/sp500-cn-comparision/</a><br>
             仓库：<a href="https://github.com/SayangChun/sp500-cn-comparison" target="_blank" rel="noopener noreferrer">github.com/SayangChun/sp500-cn-comparison</a></p>
-            <p class="ai-note">说明：项目说明与结论根据仓库 README 与 2026-09-22～11-16 提交记录由 AI 整理扩写；参与率 / 费率 / 规模为 2026-06-30 中报口径，收益与溢价滚动至 2026-09-30（另对照 10-22），受口径差异影响请当区间参考。本项目仅作公开数据的整理与结构化对比，不构成投资建议。</p>
+            <p class="ai-note">说明：项目说明与历史结论根据仓库 README 与 2026-09-22～11-16 提交记录由 AI 整理扩写，2026-12-25 增补子站模块与口径复核说明；参与率 / 费率 / 规模为 2026-06-30 中报口径，收益与溢价滚动至 2026-09-30（另对照 10-22），受口径差异影响请当区间参考。本项目仅作公开数据的整理与结构化对比，不构成投资建议。</p>
         </div>
     </div>
 </body>
