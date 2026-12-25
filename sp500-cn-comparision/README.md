@@ -21,7 +21,7 @@
 - 单位净值与申赎状态：天天基金官方披露接口 `api.fund.eastmoney.com/f10/lsjz` 与 `fund.eastmoney.com/pingzhongdata`（带防 CDN 旧缓存参数，lsjz 回补最新净值）。
 - 费率、规模、成立日、业绩基准：F10 基本概况（`fundf10.eastmoney.com/jbgk_*.html`）+ 基金产品资料概要/增设公告 PDF。
 - 限购/定投/节假日休市/停复牌规则：基金公司公告 PDF 原文（`pdf.dfcfw.com`，PDF 解析文本缓存在 `data/official_ann_cache.json`）。基线规则人工核读并附生效日期与公告链接；脚本每次运行检查是否有更新的限购/恢复公告，有则在页面红色提示并链接原文。
-- 行情与指数、汇率：腾讯行情（`qt.gtimg.cn`、`web.ifzq.gtimg.cn` 不复权日 K），标普500 日线用东方财富 `100.SPX` 并与腾讯 `usINX` 核对。
+- 行情与指数、汇率：腾讯行情（实时快照 `qt.gtimg.cn`；不复权日 K 优先 `proxy.finance.qq.com`，`web.ifzq.gtimg.cn` 兜底防 WAF 501），标普500 日线优先腾讯美股指数 `usfqkline`（`usINX`），东方财富 `100.SPX` 兜底。
 - 交叉核对：参考站 ibyteai 近 1 年 `premium-series` 仅作抽样比对，不作主数据源。
 
 定时更新由博客仓库工作流 `.github/workflows/update-sp500.yml` 执行（每天北京时间约 08:00–24:00 每半小时错峰轮询）：
