@@ -65,7 +65,8 @@ jobs:
           import json
           d = json.load(open("sp500-cn-comparision/data/funds_premium.json", encoding="utf-8"))
           assert len(d.get("listed", [])) == 5, "listed count must be 5"
-          assert len(d.get("otc", [])) == 16, "otc count must be 16"
+          assert len(d.get("otc", [])) == 14, "otc count must be 14"
+          assert all(x.get("share") != "T" for x in d["otc"]), "advisory-only T shares must be excluded"
           assert d.get("nav_asof") and d.get("generated_at"), "missing dates"
           for x in d["listed"]:
               assert x.get("price") is not None and x.get("nav") is not None, f"missing price/nav for {x['code']}"

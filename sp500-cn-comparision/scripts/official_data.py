@@ -71,7 +71,7 @@ def ann_url(aid):
     return PDF_BASE % aid
 
 
-# 场外 16 只人民币份额；purchase/sip 规则为人工逐条核读基金公司公告 PDF 后的基线（附公告 ID 与生效日）。
+# 场外人民币份额候选配置；purchase/sip 规则为人工逐条核读基金公司公告 PDF 后的基线（附公告 ID 与生效日）。
 # lsjz 接口的 SGZT/SHZT 每次实时拉取并列展示；若接口检测到更晚的新业务公告，会再叠加醒目提醒。
 OTC_SHARES = [
     {"code": "017641", "short": "摩根A", "share": "A", "family": "摩根",
@@ -185,6 +185,9 @@ OTC_SHARES = [
      "sip_rule": "暂停定投", "eff_date": "2025-10-17", "ann_id": "AN202510171763661096",
      "ann_title": "国泰标普500ETF发起联接(QDII)暂停申购、定期定额投资业务的公告"},
 ]
+
+# 只统计普通个人投资者可买的份额：排除仅限基金投顾渠道申购的 T 类（031837、031530），共 14 只场外份额
+OTC_SHARES = [x for x in OTC_SHARES if x.get("share") != "T"]
 
 ALL_OTC_BY_CODE = {x["code"]: x for x in OTC_SHARES}
 LISTED_BY_CODE = {x["code"]: x for x in LISTED}
@@ -1018,7 +1021,7 @@ def main():
         len(quotes), max(spx_daily) if spx_daily else None,
         spx_daily.get(max(spx_daily)) if spx_daily else None, spx_q.get("close"), fx_rt.get("price")))
 
-    # 4. 公告索引：5 只场内（2 页，覆盖近期溢价/停复牌历史）+ 16 只场外（1 页）
+    # 4. 公告索引：5 只场内（2 页，覆盖近期溢价/停复牌历史）+ 14 只场外（1 页）
     jjgg_by_code = {}
     with ThreadPoolExecutor(max_workers=6) as ex:
         futs = {ex.submit(fetch_jjgg, c, 2 if c in LISTED_BY_CODE else 1, 100): c for c in ALL_META_CODES}
@@ -1336,7 +1339,7 @@ def main():
         })
 
     # 为每只场内计算最新价相对「实时修正溢价」与「昨收对齐溢价」
-    # 组装场外产品（16 只）
+    # 组装场外产品（14 只普通个人投资者可买份额）
     listed_prem_rt_map = {x["code"]: x["prem_rt"] for x in listed_out}
     listed_price_map = {x["code"]: x["price"] for x in listed_out}
     otc_out = []
@@ -1393,18 +1396,9 @@ def main():
         mgmt = f10.get("mgmt_fee")
         cust = f10.get("cust_fee")
         svc = f10.get("service_fee")
-        # 销售服务费推广期（031837：2026-12-07 至 2026-12-31）到期后自动回到合同标准费率，避免定时任务永久展示过期优惠
-        promo_active = True
-        if sh.get("promo_fee_rate") is not None and c == "031837":
-            promo_active = today_str <= "2026-12-31"
-        svc_eff = sh["promo_fee_rate"] if (sh.get("promo_fee_rate") is not None and promo_active) else (svc if svc is not None else 0.0)
-        fee_note_eff = sh.get("fee_note")
-        if not promo_active and c == "031837":
-            fee_note_eff = ("标准销售服务费 0.20%（2026-12-07 至 2026-12-31 的 0% 推广期已于 2026-12-31 结束，"
-                            "现按 F10 标准费率列示；若基金公司发布延期公告，请以行内「新规提醒」链接复核）")
         fee_total_shown = None
         if mgmt is not None and cust is not None:
-            fee_total_shown = round(mgmt + cust + svc_eff, 2)
+            fee_total_shown = round(mgmt + cust + (svc if svc is not None else 0.0), 2)
 
         # 成立以来收益（累计净值）
         ret_inc = None
@@ -1439,9 +1433,8 @@ def main():
             "sgzt": sgzt, "shzt": shzt,
             "ret_1m": window_return(acc, 30), "ret_1y": window_return(acc, 365), "ret_inc": ret_inc,
             **f10,
-            "service_fee_std": (0.20 if c == "031837" else (svc if svc is not None else 0.0)),
-            "service_fee_now": svc_eff,
-            "fee_note": fee_note_eff,
+            "service_fee_std": (svc if svc is not None else 0.0),
+            "service_fee_now": (svc if svc is not None else 0.0),
             "holiday_sources": holiday_sources,
             "fee_now_total": fee_total_shown,
             "today_holiday_note": today_holiday_note,
@@ -1579,6 +1572,10 @@ def update_subscribe_json(lsjz_map):
         except Exception:
             subs = {}
     changed = False
+    for t_code in ("031837", "031530"):
+        if t_code in subs:
+            subs.pop(t_code, None)
+            changed = True
     for c, rows in lsjz_map.items():
         if not rows:
             continue

@@ -70,7 +70,6 @@ table.lv-table th:first-child{background:#f8fafc;z-index:3}
 .chip.lv-pause{background:#f1f3f5;color:#6b7280}
 .chip.lv-warn{background:#fdf0ee;color:#c0392b}
 .chip.lv-limit{background:#fdf5e6;color:#b45309}
-.chip.lv-t{background:#f4f0ff;color:#6d28d9}
 .chip.lv-etf{background:#eff4ff;color:#1d4ed8}
 a.share-link{color:var(--blue);text-decoration:none;border-bottom:1px dashed #93c5fd}
 a.share-link:hover{border-bottom-style:solid}
@@ -80,6 +79,7 @@ details.fold summary{cursor:pointer;font-weight:500;font-size:12.5px;color:var(-
 details.fold[open] summary{margin-bottom:8px;color:var(--ink)}
 details.fold h2{font-size:15px;margin:14px 0 4px}
 details.fold h3{font-size:13.5px;margin:12px 0 6px}
+details.fold table.wrap-cells th,details.fold table.wrap-cells td{white-space:normal}
 table th[data-dir="asc"]::after{content:" ↑";color:var(--blue)}
 table th[data-dir="desc"]::after{content:" ↓";color:var(--blue)}
 @media (max-width:640px){
@@ -296,9 +296,7 @@ def build_main_panel(fd):
         lim = x["limit_num"]
         lim_s = ("%d" % lim) if float(lim).is_integer() else str(lim)
         extra = ""
-        if x.get("share") == "T" or "投顾" in (x.get("rule_status") or ""):
-            extra = "（投顾专属）"
-        elif "直销暂停" in (x.get("rule_status") or "") or "代销" in (x.get("rule_status") or ""):
+        if "直销暂停" in (x.get("rule_status") or "") or "代销" in (x.get("rule_status") or ""):
             extra = "（代销）"
         buy_parts.append("%s <b>%s 元/日</b>%s" % (esc(x["short"]), lim_s, extra))
     paused_cnt = len(otc) - len(buyable)
@@ -412,7 +410,6 @@ def build_main_panel(fd):
     orows = []
     for x in sorted(otc, key=lambda z: (0 if (z.get("limit_num") or 0) > 0 else 1,
                                         -(z.get("limit_num") or 0), z.get("family") or "", z.get("share") or "")):
-        t_badge = ' <span class="chip lv-t">T类</span>' if (x.get("share") == "T" or "T类" in (x.get("rule_status") or "")) else ""
         mg, cu = x.get("mgmt_fee"), x.get("cust_fee")
         s_now = x.get("service_fee_now") if x.get("service_fee_now") is not None else 0.0
         tot_now = round(mg + cu + s_now, 2) if (mg is not None and cu is not None) else None
@@ -451,7 +448,7 @@ def build_main_panel(fd):
         orows.append(
             '<tr data-share="%s" data-status="%s" data-family="%s" data-text="%s">' % (
                 esc(x["share"]), status_key, esc(x["family"]), esc(search_txt))
-            + '<td class="name"><b>%s</b>%s<span class="lv-code-inline">%s</span></td>' % (esc(x["short"]), t_badge, esc(x["code"]))
+            + '<td class="name"><b>%s</b><span class="lv-code-inline">%s</span></td>' % (esc(x["short"]), esc(x["code"]))
             + '<td data-v="%.4f">%s<div class="lv-subline">%s</div></td>' % (
                 x.get("nav") or 0, ("%.4f" % x["nav"]) if x.get("nav") is not None else "—", esc(md_short(x.get("nav_date"))))
             + '<td data-v="%.2f" title="%s · %s">%s</td>' % (
@@ -516,11 +513,11 @@ __WARN_HTML__
   </ul>
 </details>
 
-<h3 class="lv-sec-title">场外基金与限购<span class="code-tag">16 只人民币份额 · 按基金净值申赎、自身无二级市场溢价</span></h3>
+<h3 class="lv-sec-title">场外基金与限购<span class="code-tag">14 只人民币份额 · 按基金净值申赎、自身无二级市场溢价</span></h3>
 <div class="lv-toolbar" id="lv-otc-filter">
   <input type="text" id="lv-q" placeholder="搜索代码 / 简称 / 公司（如 摩根）" style="min-width:200px">
   <select id="lv-f-status"><option value="">全部申购状态</option><option value="limit">可申购（含限额）</option><option value="pause">暂停申购</option></select>
-  <select id="lv-f-share"><option value="">全部类别</option><option>A</option><option>C</option><option>D</option><option>E</option><option value="T">T（投顾专属）</option></select>
+  <select id="lv-f-share"><option value="">全部类别</option><option>A</option><option>C</option><option>D</option><option>E</option></select>
   <button class="lv-btn" id="lv-reset-filter">重置</button>
   <span class="lv-note-inline" id="lv-filter-count"></span>
   <span class="lv-note-inline">｜悬停「申购限额」标签看完整公告细则</span>
@@ -534,7 +531,7 @@ __WARN_HTML__
 <p class="lv-sub">排序：可申购（含限额）在前，其余按基金公司归组。「常规申购」是公告基线规则，叠加今日境外休市后部分份额当日暂停申赎，已在列中标注。</p>
 <details class="fold"><summary>场外口径补充说明（费率、联接净值传导、申购状态字段区别）</summary>
   <ul style="font-size:12.5px;margin:6px 0">
-    <li><b>费率列</b>为 F10 合同名义年费（管理 + 托管 + 当前销售服务费；博时联接 T 031837 在 2026-12-07 至 12-31 推广期内按 0% 计，到期自动恢复合同标准 0.20% 并提示以最新公告为准）。联接基金投资自家目标 ETF 的部分<b>豁免本层管托费</b>，中报穿透综合费率见「历史研究存档 → 参与率与费率」。</li>
+    <li><b>费率列</b>为 F10 合同名义年费（管理 + 托管 + 当前销售服务费）。联接基金投资自家目标 ETF 的部分<b>豁免本层管托费</b>，中报穿透综合费率见「历史研究存档 → 参与率与费率」。</li>
     <li><b>联接净值与场内溢价的关系</b>：日净值回归显示联接净值与目标 ETF <b>净值</b>相关性约 1.000、与场内价格相关性仅 0.05–0.13，即联接按目标 ETF 净值传导，<b>不直接承担场内二级溢价</b>。</li>
     <li><b>接口状态与节假日暂停</b>：<code>SGZT/SHZT</code> 是常规合同状态（<code>SHZT=开放赎回</code> 不代表节假日不休市），节假日临时暂停申赎以基金公司公告 PDF 为准，本页已叠加公告核对。</li>
     <li>场外份额规模（季报口径）与近 1 月/1 年收益未挤进本表以保持清爽；LOF 场外份额（161125 / 012860）与同代码场内交易份额（161125）分开统计。</li>
@@ -548,7 +545,7 @@ __WARN_HTML__
 </details>
 
 <details class="fold"><summary>数据来源、时点对齐与收录范围</summary>
-  <div class="tablebox" style="border:none"><table class="lv-table">
+  <div class="tablebox" style="border:none"><table class="lv-table wrap-cells">
   <thead><tr><th style="text-align:left">数据项</th><th style="text-align:left">来源</th><th style="text-align:left">口径说明</th></tr></thead>
   <tbody>
   <tr><td style="text-align:left">单位净值、申赎状态</td><td style="text-align:left">基金公司净值披露（<code>lsjz</code> / <code>pingzhongdata</code>）+ 公告 PDF</td><td style="text-align:left"><code>FSRQ=d</code> 对应美东 d 日收盘（北京 d+1 日凌晨结束），披露存在 T+1 以上时滞属正常。</td></tr>
@@ -557,7 +554,7 @@ __WARN_HTML__
   <tr><td style="text-align:left">场内份额与新增</td><td style="text-align:left">深交所官方基金规模接口（<code>scsj_fund_jjgm</code>）；沪市用东财日度份额 + 上交所官方 <code>TOT_VOL</code> 逐日核对覆盖</td><td style="text-align:left">均为<b>交易所每日清算后份额</b>。深市直接取官方；沪市最新日期严格截断至上交所已披露清算日并覆盖核对，避免混入盘中未清算数据。</td></tr>
   <tr><td style="text-align:left">费率与规则</td><td style="text-align:left">天天基金 F10 基本概况 + 基金公司限购/定投/节假日公告 PDF 逐份核读</td><td style="text-align:left">脚本每轮自动检索更晚的限购/恢复公告，若有更新规则出现会在行内给出「新规提醒」链接。</td></tr>
   <tr><td style="text-align:left">第三方抽样比对</td><td style="text-align:left">ibyteai 溢价序列（仅作交叉核对）</td><td style="text-align:left">自算「收盘价 ÷ 严格早于当日的最近 FSRQ 净值」与参考站 513500 近 1 年序列核对：<b>__CC_MATCH__/__CC_TOTAL__ 天一致，最大差 __CC_DIFF__ pp</b>。</td></tr>
-  <tr><td style="text-align:left">收录与排除</td><td style="text-align:left" colspan="2">仅<b>市值加权纯标普500</b>人民币份额：场内 4 ETF + 易方达 LOF（161125），场外 16 只份额。排除美元份额（币种不同）与标普等权重/标普100/油气/消费/生物科技/信息科技等非纯市值加权指数产品。</td></tr>
+  <tr><td style="text-align:left">收录与排除</td><td style="text-align:left">仅收录<b>市值加权纯标普500</b>且普通个人投资者可买的人民币份额：场内 4 ETF + 易方达 LOF（161125），场外 14 只份额（A/C/D/E 类）。<b>不纳入仅限基金投顾渠道申购的 T 类份额</b>（如博时联接 T 031837、天弘FOF T 031530，普通个人账户无法直接申购），同时排除美元份额（币种不同）与标普等权重/标普100/油气/消费/生物科技/信息科技等非纯市值加权指数产品。</td></tr>
   </tbody></table></div>
 </details>
 """
