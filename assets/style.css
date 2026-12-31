@@ -140,6 +140,20 @@ h1 {
     margin-bottom: 8px;
 }
 
+/* 首页精简列表与正文内行内链接 */
+.entry-content > .home-list {
+    margin: 14px 0 16px;
+}
+
+.entry-content a {
+    color: #3498db;
+    text-decoration: none;
+}
+
+.entry-content a:hover {
+    text-decoration: underline;
+}
+
 /* 底部链接 */
 .footer-description {
     font-size: 1em;
@@ -519,6 +533,10 @@ img.review-hero-cover {
 
     .entry-date a:hover {
         color: #3498db;
+    }
+
+    .entry-content a {
+        color: #92c0f0;
     }
 
     .ai-note {
