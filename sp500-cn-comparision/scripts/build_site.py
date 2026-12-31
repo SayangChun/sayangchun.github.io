@@ -17,7 +17,7 @@ TPL = r"""<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%232563eb'/%3E%3C/svg%3E">
-<title>中国标普500标的对比 · 最新官方数据与溢价率走势</title>
+<title>标普500基金对比 · 实时限购、场内新增份额与溢价走势</title>
 <style>
 :root{
   --bg:#f6f7f9; --panel:#ffffff; --ink:#1a1d21; --ink2:#4a5058; --ink3:#7c848e;
@@ -36,7 +36,7 @@ body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   font-size:14px;line-height:1.65;
 }
-.wrap{max-width:1180px;margin:0 auto;padding:32px 22px 80px}
+.wrap{max-width:1220px;margin:0 auto;padding:20px 20px 60px}
 h1{font-size:27px;line-height:1.35;margin:0 0 10px;letter-spacing:-.2px}
 h2{font-size:19px;margin:44px 0 6px;letter-spacing:-.1px}
 h2 .num{color:var(--ink3);font-weight:600;margin-right:8px;font-variant-numeric:tabular-nums}
@@ -135,91 +135,53 @@ __LIVE_CSS__
 <body>
 <div class="wrap">
 
-<div class="blog-bar">
-  <span><a href="../">&larr; 返回 SayangChun 个人博客</a></span>
-  <span>固定子站地址：<code>/sp500-cn-comparision/</code> · 官方数据定时更新</span>
+<div class="site-head">
+  <div>
+    <div class="crumb"><a href="https://sayangchun.github.io/">&larr; 返回 SayangChun 个人博客</a></div>
+    <h1 style="margin-top:4px">标普500 基金对比：场内溢价 · 新增份额 · 场外限购</h1>
+  </div>
+  <div class="crumb">官方数据自动定时更新</div>
 </div>
+<p class="head-meta">__HERO_SUB__</p>
 
-<div class="hero">
-  <p class="sub">__HERO_SUB__</p>
-  <h1>中国境内跟踪标普 500 的标的：最新官方数据、溢价走势与穿透对比</h1>
-  <p class="lede">默认首屏为<b>最新官方净值、实时行情、基金限购与溢价率历史走势</b>（自动定时更新）；
-  下方历史页签保留中报穿透、三季报区间与深度剖析（均已标注各自固定基准日）。</p>
-  <div class="tagrow">
-    <span class="tag">最新模块：4 只场内 ETF + 1 只 LOF + 16 只场外人民币份额</span>
-    <span class="tag g">溢价率历史序列官方复算</span>
-    <span class="tag a">中报穿透 10 只 A 类主份额</span>
-    <span class="tag v">数据源：基金公司公告 PDF / 官方净值披露 / 交易所行情</span>
-  </div>
-  <p class="sub" style="margin-top:12px">收录口径：仅<b>市值加权的纯标普 500 指数</b>产品。
-  标普 500 等权重、标普 100 等权重、标普行业/主题指数（红利低波、油气、消费、生物科技等）均不收录。</p>
-</div>
-
-<h2><span class="num">01</span>关键发现</h2>
-<div class="cards">
-  <div class="card">
-    <div class="k">期末参与率（穿透后）区间</div>
-    <div class="v">__PEN_MIN__% – __PEN_MAX__%</div>
-    <div class="d">场外产品没有一只真正做到 100%。最高的 <b>__PEN_TOP__</b> 为 __PEN_TOPV__%，
-    最低的 <b>__PEN_BOT__</b> 只有 __PEN_BOTV__%。</div>
-  </div>
-  <div class="card">
-    <div class="k">半年基准收益率最大口径差</div>
-    <div class="v">__BENCH_SPREAD__ pp</div>
-    <div class="d">同样是标普 500，博时 ETF 写 <b>6.60%</b>（NTR），国泰/南方 ETF 写 <b>6.16%</b>，
-    纯指数口径本身就差 0.44pp；含 95/5 现金的场外产品最低只有 5.86%。跨基金的"超额收益"不能直接横比。</div>
-  </div>
-  <div class="card">
-    <div class="k">费率误区实例</div>
-    <div class="v">0.60% → __FEE_GAP__%</div>
-    <div class="d">博时联接 A 页面上写管理费 0.60%，但按目标 ETF 权重加权后，
-    综合管托为 <b>__FEE_COMP__%</b>。</div>
-  </div>
-  <div class="card">
-    <div class="k">场内溢价调整后的参与率</div>
-    <div class="v">96.4% – 98.4%</div>
-    <div class="d">四只 ETF 期末均处溢价状态。按场内价买入，真正买到指数敞口的钱
-    只有 96%–98%。</div>
-  </div>
-</div>
-
-<h2><span class="num">02</span>方法论：从纳指 100 映射到标普 500</h2>
-<p>本项目的分析框架来自 B 站 <a href="https://www.bilibili.com/video/BV1rdet6MEXA" target="_blank">@林怀瑾LHJ《同样跟踪纳斯达克 100，为什么国泰场外在前列？》</a>
-（BV1rdet6MEXA，2026-09-19）。他把"为什么国泰纳指 100 长期稳居场外前列"拆成了三件事，本项目把同一套方法套到标普 500 上：</p>
-<div class="tablebox"><table>
-<thead><tr><th style="text-align:left">纳指 100 版（视频）</th><th style="text-align:left">标普 500 版（本项目）</th></tr></thead>
-<tbody>
-<tr><td style="text-align:left"><b>参与率</b>＝股票占比＋股指期货名义敞口。国泰：股票 80.96% ＋ 期货 19.10% ≈ 100%</td>
-    <td style="text-align:left">同口径。国泰标普500ETF：权益 90.31% ＋ 期货 9.45% ＝ <b>99.76%</b>；场外最好的华夏联接穿透后 <b>95.07%</b></td></tr>
-<tr><td style="text-align:left">期货公允价值被暂收款抵销为 0，<b>名义敞口要看「合约市值」</b></td>
-    <td style="text-align:left">同。四只 ETF 合计持有 ES/HWAU 等标普 500 期货合约市值 __FUT_TOTAL__ 亿元</td></tr>
-<tr><td style="text-align:left">南方：期末参与率 97.84%，但按收益反推半年平均只有约 93.5%——规模半年从 86.6 亿冲到 141.8 亿，建仓节奏拉低了平均仓位</td>
-    <td style="text-align:left">加了「反推平均参与率＝半年净值增长率 ÷ 基准隐含指数收益」一列，用来识别同样的建仓摊薄</td></tr>
-<tr><td style="text-align:left">费率误区：联接基金页面写 0.65% 不代表只收 0.65%，华泰柏瑞按 ETF 权重加权后实际约 0.97%</td>
-    <td style="text-align:left">同。博时联接 A 页面 0.60%，加权综合 <b>__FEE_COMP__%</b>；天弘 QDII-FOF 持的是别人家 ETF，<b>无法豁免</b>，双重收费</td></tr>
-<tr><td style="text-align:left">结论：长期业绩不来自花哨操作，而来自"有没有真的拿到指数那部分钱"</td>
-    <td style="text-align:left">同，且标普 500 还多一层：<b>QDII 额度紧张导致场内 ETF 常年溢价</b>，买场内/买联接都要额外付这笔钱</td></tr>
-</tbody></table></div>
-
-  <div class="tabs">
-  <button class="tab on" data-t="p10">最新官方数据与溢价走势</button>
-  <button class="tab" data-t="p0">历史快照（11-19，含勘误）</button>
-  <button class="tab" data-t="p8">三季报更新（9-30）</button>
-  <button class="tab" data-t="p9">逐只深度剖析（11-16）</button>
-  <button class="tab" data-t="p7">量化打分（历史口径）</button>
-  <button class="tab" data-t="p1">参与率与费率（中报）</button>
-  <button class="tab" data-t="p2">收益与跟踪缺口（中报）</button>
-  <button class="tab" data-t="p3">基准口径对照</button>
-  <button class="tab" data-t="p4">规模变化（中报）</button>
-  <button class="tab" data-t="p5">中报溢价表（口径说明）</button>
-  <button class="tab" data-t="p6">原始数据与出处</button>
+<div class="tabs">
+  <button class="tab on" data-t="p10">实时与限购</button>
+  <button class="tab" data-t="pshare">场内新增份额</button>
+  <button class="tab" data-t="pprem">溢价走势</button>
+  <button class="tab" data-t="phist">历史研究存档</button>
 </div>
 
 <div class="panel on" id="p10">
 __LIVE_PANEL__
 </div>
 
-<div class="panel" id="p0">
+<div class="panel" id="pshare">
+__SHARE_PANEL__
+</div>
+
+<div class="panel" id="pprem">
+__PREM_PANEL__
+</div>
+
+<div class="panel" id="phist">
+  <div class="hist-bar">
+    <b style="font-weight:600;color:var(--ink)">选择历史报告</b>
+    <select id="hist-sub-select">
+      <option value="p7">量化打分排名（2026-11-19 历史口径）</option>
+      <option value="p9">逐只深度剖析：经理 / 操作 / 纯度 / 态度（11-16）</option>
+      <option value="p1">参与率与综合费率穿透（中报 06-30）</option>
+      <option value="p2">收益与跟踪缺口（中报口径）</option>
+      <option value="p8">三季报更新对比（2026-09-30）</option>
+      <option value="p0">历史快照与溢价口径勘误（2026-11-19）</option>
+      <option value="p3">业绩基准口径对照</option>
+      <option value="p4">规模变化（中报）</option>
+      <option value="p5">中报溢价表（口径说明）</option>
+      <option value="p6">原始数据与中报附注出处</option>
+    </select>
+    <span class="dim" style="font-size:12px">以下为固定历史基准日存档，分数与排名不代表当前行情</span>
+  </div>
+
+<div class="hpane" id="p0" style="display:none">
 __P0_CORRECTION__
   <p>收益与溢价滚动至最新交易日 <b>2026-11-19</b>；参与率 / 费率 / 规模仍取 2026 中报与三季报
   （季报不披露期货合约市值与费率附注，无法重算）。对比基准为上一期 <b>2026-09-30</b> 三季报快照。</p>
@@ -270,7 +232,7 @@ __P0_CORRECTION__
   </div>
 </div>
 
-<div class="panel" id="p8">
+<div class="hpane" id="p8" style="display:none">
   <p>数据基准日 <b>2026-09-30</b>，来源为各基金 <b>2026 年第 3 季度报告</b>（10-27 披露）。
   参与率 / 费率仍沿用 2026 中报口径——<b>季报不披露期货合约市值，也不披露费率附注</b>。</p>
 
@@ -340,11 +302,11 @@ __P0_CORRECTION__
   </div>
 </div>
 
-<div class="panel" id="p9">
+<div class="hpane" id="p9" style="display:none">
 __PROFILE_PANEL__
 </div>
 
-<div class="panel" id="p7">
+<div class="hpane" id="p7" style="display:none">
   <p>五个维度加权打分，满分 100。<b>限购额度未计入评分</b>——按需求只看基金本身的质量；
   申购状态只在最后一列做标注，供实操参考。</p>
 
@@ -433,7 +395,7 @@ __PROFILE_PANEL__
   </div>
 </div>
 
-<div class="panel" id="p1">
+<div class="hpane" id="p1" style="display:none">
   <p><b>参与率</b>衡量的是"基金净资产里有多少真的暴露在指数上"。名义参与率只算本层持仓；
   <b>穿透后参与率</b>再乘一层目标 ETF 自己的参与率——因为 ETF 自己也不是满仓。</p>
   <div class="tablebox"><table id="t1">
@@ -456,7 +418,7 @@ __PROFILE_PANEL__
   </div>
 </div>
 
-<div class="panel" id="p2">
+<div class="hpane" id="p2" style="display:none">
   <p>把「穿透后参与率 × 基准隐含指数收益」当作<b>理论收益</b>，与实际净值增长率相减，得到<b>跟踪缺口</b>。
   缺口理论上应该接近该产品的年化综合费率的一半。</p>
   <div class="note">
@@ -479,7 +441,7 @@ __PROFILE_PANEL__
   </div>
 </div>
 
-<div class="panel" id="p3">
+<div class="hpane" id="p3" style="display:none">
   <p>所有产品都声称跟踪标普 500，但业绩比较基准的写法差别很大。中报原文摘录如下（这是本项目所有收益口径的来源）：</p>
   <div class="tablebox"><table id="t3">
   <thead><tr><th>产品</th><th style="text-align:left">中报原文基准定义</th><th>指数权重</th><th>半年基准收益</th><th>反推指数收益</th></tr></thead>
@@ -495,7 +457,7 @@ __PROFILE_PANEL__
   </div>
 </div>
 
-<div class="panel" id="p4">
+<div class="hpane" id="p4" style="display:none">
   <p>规模变化是理解"参与率为什么不是 100%"的关键：半年内规模快速膨胀的产品，
   期内平均仓位会被建仓节奏拉低。</p>
   <div class="tablebox"><table id="t4">
@@ -503,7 +465,7 @@ __PROFILE_PANEL__
   <tbody>__ROWS_P4__</tbody></table></div>
 </div>
 
-<div class="panel" id="p5">
+<div class="hpane" id="p5" style="display:none">
   <p>场内 ETF 的<b>收盘价</b>与<b>份额净值</b>不是一回事。QDII 额度紧张时，场内价格会长期高于净值。
   <b>重要更正（2026-12-25 复核）</b>：早先此处写「联接基金按目标 ETF 收盘价估值，溢价进出联接净值」，该猜测已被日净值回归证伪——
   联接净值与目标 ETF <b>单位净值</b>日收益相关性约 <b>1.000</b>，与场内收盘价相关性仅 0.05–0.13，联接按目标 ETF 净值传导，不直接吃也不承担场内溢价。</p>
@@ -519,65 +481,20 @@ __PROFILE_PANEL__
   </div>
 </div>
 
-<div class="panel" id="p6">
+<div class="hpane" id="p6" style="display:none">
   <p>每一项指标的原始出处。PDF 全文可通过 <code>python scripts/fetch_reports.py</code> 重新下载。</p>
   __RAW_BLOCKS__
 </div>
 
-<h2><span class="num">03</span>未能解释的部分</h2>
-<p>按视频作者的提醒，指数基金的残余差异往往来自中报看不到的东西。以下四项本项目无法从公开中报中确证，如实列出：</p>
-<div class="grid2">
-  <div class="mini">
-    <div class="t">① 联接基金阶段性跑赢自家目标 ETF（已排除「收盘价估值」假说）</div>
-    <div class="s">国泰联接 A 半年 <b>6.90%</b>，其目标 ETF 同期 <b>6.27%</b>；华夏联接 A <b>6.81%</b> vs 华夏 ETF <b>6.51%</b>。
-    经 2026-12-20 日净值回归核查：联接净值与目标 ETF <b>净值</b>相关性约 1.000（与场内价仅 0.05–0.13），
-    说明联接按目标 ETF <b>净值</b>估值，并未把场内价格溢价计入净值。阶段性偏离更可能来自目标 ETF 投资比例（≥90% 而非 100%）、
-    本层现金与期货头寸差异、申赎现金流冲击及净值披露/估值时点微差。</div>
-  </div>
-  <div class="mini">
-    <div class="t">② 基准口径差 0.44pp</div>
-    <div class="s">博时 ETF 基准半年 6.60%，国泰/南方 ETF 只有 6.16%。
-    可能与 NTR / 价格指数、估值汇率 / 人民币汇率、以及指数收益的起止时点有关，
-    但中报只给结论不给计算明细，无法拆分。</div>
-  </div>
-  <div class="mini">
-    <div class="t">③ 缺口与综合费率对不上</div>
-    <div class="s">博时联接 A 半年缺口约 0.15pp（年化 0.30%），但其加权综合费率为 0.86%／年。
-    差额可能来自期内日均仓位高于期末、现金利息收入、期货展期收益，以及口径问题。</div>
-  </div>
-  <div class="mini">
-    <div class="t">④ 参与率只有期末一个时点</div>
-    <div class="s">中报只披露 6 月 30 日的持仓。规模半年翻倍的产品，期内平均参与率可能显著低于期末值，
-    用期末值做理论收益会低估缺口。「反推平均参与率」是间接替代，但同样混入了费率与口径误差。</div>
-  </div>
-</div>
-
-<h2><span class="num">04</span>复现</h2>
-<div class="tablebox"><table>
-<thead><tr><th style="text-align:left">步骤</th><th style="text-align:left">命令</th><th style="text-align:left">产出</th></tr></thead>
-<tbody>
-<tr><td style="text-align:left">1. 下载定期报告</td><td style="text-align:left"><code>python scripts/fetch_reports.py</code></td><td style="text-align:left"><code>data/reports_index.json</code>、<code>data/pdf/*.pdf</code></td></tr>
-<tr><td style="text-align:left">2. 解析中报</td><td style="text-align:left"><code>python scripts/parse_reports.py</code></td><td style="text-align:left"><code>data/raw_reports.json</code></td></tr>
-<tr><td style="text-align:left">3. 抓行情与净值</td><td style="text-align:left"><code>python scripts/fetch_quotes.py</code></td><td style="text-align:left"><code>data/quotes_cache.json</code>、<code>data/nav_per_share.json</code></td></tr>
-<tr><td style="text-align:left">4. 穿透计算</td><td style="text-align:left"><code>python scripts/analyze.py</code></td><td style="text-align:left"><code>data/analysis.json</code></td></tr>
-<tr><td style="text-align:left">5. 生成报告</td><td style="text-align:left"><code>python scripts/build_site.py</code></td><td style="text-align:left"><code>index.html</code></td></tr>
-</tbody></table></div>
-<div class="note gray">
-  依赖：<code>pypdf</code>。数据源全部为公开接口：天天基金
-  <code>api.fund.eastmoney.com</code> / <code>pdf.dfcfw.com</code>、腾讯行情 <code>web.ifzq.gtimg.cn</code>。
-  净值增长率与场内价格已用独立接口交叉验证一致。
+<details class="fold" style="margin-top:24px"><summary>中报历史方法论与复现背景（2026-06-30 中报固定口径：关键发现 / 方法论 / 未能解释的部分 / 复现步骤）</summary>
+__LEGACY_METH__
+</details>
 </div>
 
 <footer>
-  <p><b>最新模块数据来源</b>：基金公司公告 PDF 原文（限购/定投/停复牌/年度节假日安排）、天天基金官方净值披露接口（FSRQ 净值）、
-  F10 基本概况（费率/份额规模/成立日）、腾讯行情（场内实时价、日 K 与 USD/CNY）、东方财富与腾讯交叉核对的标普500指数日线。
-  参考站 ibyteai 仅作序列抽样比对。页面地址：https://sayangchun.github.io/sp500-cn-comparision/</p>
-  <p><b>历史页签数据来源</b>：结构指标与区间收益取自各基金 2026 年第 3 季度报告（截至 2026-09-30）；
-  费率与中报穿透沿用 2026 年中期报告（季报不披露费率附注与期货合约市值）；历史快照页（11-19）仅作存档，已附口径勘误。
-  方法论参考：B 站 @林怀瑾LHJ《同样跟踪纳斯达克 100，为什么国泰场外在前列？》（BV1rdet6MEXA）。</p>
-  <p>最新模块数据生成时间：__GEN__ ｜ 历史中报/季报基准日：2026-06-30 / 2026-09-30</p>
-  <p style="margin-top:10px"><b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。
-  任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。</p>
+  <p>数据来源：基金公司公告 PDF 原文、天天基金官方净值披露（FSRQ）、沪深交易所清算后基金规模（场内份额）、腾讯行情、东方财富日度份额与指数日线。
+  历史存档指标来自 2026 年中报（06-30）与三季报（09-30）。最新数据生成时间：__GEN__。</p>
+  <p style="margin-top:6px"><b>免责声明</b>：以上内容基于公开数据整理与量化计算，仅供参考，不构成投资建议。溢价率、场内份额新增与限购规则随时变化，下单前请以交易所行情及基金公司最新公告为准。</p>
 </footer>
 
 </div>
@@ -594,30 +511,90 @@ function activateTab(id, updateHash){
     history.replaceState(null,'','#'+id);
   }
 }
-document.querySelectorAll('.tab').forEach(function(b){
-  b.addEventListener('click',function(){activateTab(b.dataset.t,true);});
-});
-if(window.location.hash){
-  var hid=window.location.hash.slice(1);
-  if(document.getElementById(hid) && document.getElementById(hid).classList.contains('panel')) activateTab(hid,false);
+function scrollToPhist(){
+  var ph=document.getElementById('phist');
+  if(ph && ph.scrollIntoView) ph.scrollIntoView({block:'start'});
+  else window.scrollTo(0,0);
 }
-// 表头点击排序
+var HIST_IDS=['p7','p9','p1','p2','p8','p0','p3','p4','p5','p6'];
+function activateHistPane(id, updateHash){
+  if(HIST_IDS.indexOf(id)<0) id='p7';
+  var sel=document.getElementById('hist-sub-select');
+  if(sel) sel.value=id;
+  HIST_IDS.forEach(function(pid){
+    var el=document.getElementById(pid);
+    if(el) el.style.display=(pid===id)?'block':'none';
+  });
+  if(updateHash && window.history && history.replaceState){
+    history.replaceState(null,'','#'+id);
+    scrollToPhist();
+  }
+}
+document.querySelectorAll('.tab').forEach(function(b){
+  b.addEventListener('click',function(){activateTab(b.dataset.t,true); window.scrollTo(0,0);});
+});
+var histSel=document.getElementById('hist-sub-select');
+if(histSel) histSel.addEventListener('change',function(){activateHistPane(histSel.value,true);});
+document.addEventListener('click',function(ev){
+  var a=ev.target.closest ? ev.target.closest('[data-goto]') : null;
+  if(a){
+    ev.preventDefault();
+    activateTab(a.getAttribute('data-goto'),true);
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+});
+function routeHash(){
+  var hid=window.location.hash ? window.location.hash.slice(1) : '';
+  if(!hid) return;
+  var el=document.getElementById(hid);
+  if(el && el.classList.contains('panel')) {
+    activateTab(hid,false);
+    if(hid==='phist') scrollToPhist(); else window.scrollTo(0,0);
+    return;
+  }
+  if(HIST_IDS.indexOf(hid)>=0) { activateTab('phist',false); activateHistPane(hid,false); scrollToPhist(); }
+}
+activateHistPane('p7', false);
+routeHash();
+window.addEventListener('hashchange', routeHash);
+window.addEventListener('load', function(){ if(window.location.hash) routeHash(); });
+
+// 表头点击排序（全站统一绑定一次，避免重复绑定互相抵消；数值列首次点击默认降序）
 document.querySelectorAll('table').forEach(function(tb){
+  if(tb.getAttribute('data-sort-bound')==='1' || tb.getAttribute('data-nosort')==='1') return;
+  tb.setAttribute('data-sort-bound','1');
   var ths=tb.querySelectorAll('thead th');
   ths.forEach(function(th,idx){
     th.addEventListener('click',function(){
+      if(!tb.tBodies.length) return;
       var body=tb.tBodies[0];
       var rows=Array.prototype.slice.call(body.rows);
-      var dir=th.dataset.dir==='asc'?-1:1;
-      th.dataset.dir=dir===1?'asc':'desc';
-      var num=function(tr){
-        var c=tr.cells[idx]; if(!c) return 0;
+      var sample=null;
+      for(var ri=0;ri<rows.length;ri++){
+        var c0=rows[ri].cells[idx];
+        if(c0 && c0.textContent.trim() && c0.textContent.trim()!=='—'){ sample=c0; break; }
+      }
+      var numericCol=!!(sample && sample.getAttribute('data-v')!==null);
+      var nextDir;
+      if(th.dataset.dir==='desc') nextDir='asc';
+      else if(th.dataset.dir==='asc') nextDir='desc';
+      else nextDir=numericCol?'desc':'asc';
+      var mul=nextDir==='asc'?1:-1;
+      ths.forEach(function(o){ if(o!==th) delete o.dataset.dir; });
+      th.dataset.dir=nextDir;
+      var val=function(tr){
+        var c=tr.cells[idx]; if(!c) return {n:null,s:''};
         var v=c.getAttribute('data-v');
-        if(v!==null&&v!==undefined&&v!=='') return parseFloat(v);
-        var m=c.textContent.replace(/[,%＋+]/g,'').match(/-?\d+(\.\d+)?/);
-        return m?parseFloat(m[0]):0;
+        if(v!==null&&v!==undefined&&v!==''){ var f=parseFloat(v); return {n:isNaN(f)?null:f,s:c.textContent.trim()}; }
+        return {n:null,s:c.textContent.trim()};
       };
-      rows.sort(function(a,b){return (num(a)-num(b))*dir});
+      rows.sort(function(a,b){
+        var va=val(a), vb=val(b);
+        if(va.n!==null && vb.n!==null) return (va.n-vb.n)*mul;
+        if(va.n!==null) return -1*mul;
+        if(vb.n!==null) return 1*mul;
+        return va.s.localeCompare(vb.s,'zh-CN')*mul;
+      });
       rows.forEach(function(r){body.appendChild(r)});
     });
   });
@@ -626,6 +603,49 @@ document.querySelectorAll('table').forEach(function(tb){
 __LIVE_SCRIPT__
 </body>
 </html>
+"""
+
+
+LEGACY_METH_TPL = r"""
+<h2><span class="num">01</span>中报关键发现（2026-06-30 口径）</h2>
+<div class="cards">
+  <div class="card">
+    <div class="k">期末参与率（穿透后）区间</div>
+    <div class="v">__PEN_MIN__% – __PEN_MAX__%</div>
+    <div class="d">最高的 <b>__PEN_TOP__</b> 为 __PEN_TOPV__%，最低的 <b>__PEN_BOT__</b> 为 __PEN_BOTV__%。</div>
+  </div>
+  <div class="card">
+    <div class="k">半年基准收益率最大口径差</div>
+    <div class="v">__BENCH_SPREAD__ pp</div>
+    <div class="d">博时 ETF 写 6.60%（NTR），国泰/南方 ETF 写 6.16%，口径本身相差 0.44pp。</div>
+  </div>
+  <div class="card">
+    <div class="k">费率误区实例</div>
+    <div class="v">0.60% → __FEE_GAP__%</div>
+    <div class="d">博时联接 A 页面管理费 0.60%，按目标 ETF 权重加权后综合管托为 __FEE_COMP__%。</div>
+  </div>
+</div>
+
+<h2><span class="num">02</span>方法论：从纳指 100 映射到标普 500</h2>
+<p>分析框架参考 B 站 <a href="https://www.bilibili.com/video/BV1rdet6MEXA" target="_blank">@林怀瑾LHJ《同样跟踪纳斯达克 100，为什么国泰场外在前列？》</a>（BV1rdet6MEXA）：参与率（含期货合约市值名义敞口）、穿透（联接乘目标 ETF 参与率）、加权综合费率（目标 ETF 部分豁免本层管托）。四只 ETF 中报期货合约市值合计 __FUT_TOTAL__ 亿元。</p>
+
+<h3>未能从定期报告确证的部分</h3>
+<ul>
+  <li>联接基金阶段性跑赢自家目标 ETF：经 2026-12-20 日净值回归核查，联接净值与目标 ETF 净值相关性约 1.000（与场内价仅 0.05–0.13），说明按净值传导；阶段性偏离更可能来自投资比例（≥90%）、现金/期货头寸及估值时点差异。</li>
+  <li>基准口径差（NTR 含息 vs 价格指数、汇率口径、起止时点）中报只给结论，无法拆分；部分缺口可能来自期内日均仓位高于期末、现金利息或期货展期收益。</li>
+  <li>参与率仅有期末时点，规模半年快速膨胀时「反推平均参与率」只能作近似参考。</li>
+</ul>
+
+<h3>复现步骤</h3>
+<div class="tablebox"><table>
+<thead><tr><th style="text-align:left">步骤</th><th style="text-align:left">命令</th><th style="text-align:left">产出</th></tr></thead>
+<tbody>
+<tr><td style="text-align:left">1. 下载中报 PDF</td><td style="text-align:left"><code>python scripts/fetch_reports.py</code></td><td style="text-align:left"><code>data/pdf/*.pdf</code></td></tr>
+<tr><td style="text-align:left">2. 解析中报</td><td style="text-align:left"><code>python scripts/parse_reports.py</code></td><td style="text-align:left"><code>data/raw_reports.json</code></td></tr>
+<tr><td style="text-align:left">3. 行情与穿透</td><td style="text-align:left"><code>python scripts/fetch_quotes.py &amp;&amp; python scripts/analyze.py</code></td><td style="text-align:left"><code>data/analysis.json</code></td></tr>
+<tr><td style="text-align:left">4. 最新官方数据与份额</td><td style="text-align:left"><code>python scripts/official_data.py</code></td><td style="text-align:left"><code>data/funds_premium.json</code></td></tr>
+<tr><td style="text-align:left">5. 生成报告</td><td style="text-align:left"><code>python scripts/build_site.py</code></td><td style="text-align:left"><code>index.html</code></td></tr>
+</tbody></table></div>
 """
 
 
@@ -1117,42 +1137,36 @@ def main():
     fd_path = os.path.join(ROOT, "data", "funds_premium.json")
     fd = json.load(open(fd_path, encoding="utf-8")) if os.path.exists(fd_path) else None
     if fd:
-        live_html = blv.build_panel_html(fd)
+        live_main_html = blv.build_main_panel(fd)
+        share_html = blv.build_share_panel(fd)
+        prem_html = blv.build_prem_panel(fd)
         p0_corr = blv.build_p0_correction(fd)
         live_js = blv.build_script(fd)
-        hero_sub = ("最新官方数据模块：<b>净值 FSRQ %s</b> · 场内行情与实时修正溢价更新至 <b>%s</b> · "
-                    "场外限购规则核至基金公司最新公告 ｜ 历史穿透：中报 / 三季报"
-                    % (fd.get("nav_asof"), fd.get("generated_at")))
+        sh_asof = ((fd.get("shares") or {}).get("asof")) or "—"
+        hero_sub = ("官方净值 FSRQ <b>%s</b> · 实时修正溢价基于美股最近收盘 <b>%s</b> · 场内份额清算至 <b>%s</b> · 页面生成 %s"
+                    % (fd.get("nav_asof") or "—",
+                       ((fd.get("spx") or {}).get("last_date")) or "—",
+                       sh_asof, fd.get("generated_at") or "—"))
         gen_str = fd.get("generated_at")
         live_css = blv.CSS
     else:
-        live_html = '<div class="note">未找到 <code>data/funds_premium.json</code>，请先运行 <code>python scripts/official_data.py</code>。</div>'
+        miss = '<div class="note">未找到 <code>data/funds_premium.json</code>，请先运行 <code>python scripts/official_data.py</code>。</div>'
+        live_main_html = share_html = prem_html = miss
         p0_corr, live_js, hero_sub, gen_str, live_css = "", "", "历史报告（尚未接入最新官方数据模块）", "2026-12-25", ""
 
     sub_dates = sorted({(v or {}).get("fetched_at", "")[:16] for v in (subs or {}).values() if v.get("fetched_at")})
     sub_caption = ('<p class="dim" style="font-size:12.5px">本页打分为历史三季报口径组内相对分，请勿跨期直接比分数；'
                    '末列「申购状态」已同步至最新净值披露快照（%s）。</p>' % "、".join(sub_dates[-2:])) if sub_dates else ""
 
-    # 把页签与全部面板移到 Hero 正下方（首屏即见最新模块），中报方法论 01–04 收进折叠附录
-    intro_start = TPL.index('<h2><span class="num">01</span>关键发现</h2>')
-    tabs_start = TPL.index('  <div class="tabs">')
-    p3_idx = TPL.index('<h2><span class="num">03</span>')
-    footer_idx = TPL.index('<footer>')
-    tpl_ordered = (
-        TPL[:intro_start]
-        + TPL[tabs_start:p3_idx]
-        + "\n<details style='margin-top:32px'><summary>中报历史方法论与复现背景"
-          "（固定基准 2026-06-30 中报 / 09-30 季报：关键发现 / 方法论 / 未能解释的部分 / 复现步骤，点击展开）</summary>\n"
-        + TPL[intro_start:tabs_start]
-        + TPL[p3_idx:footer_idx]
-        + "\n</details>\n"
-        + TPL[footer_idx:]
-    )
+    # TPL 已按 4 个顶级页签组织，中报方法论 01–02 等直接收进历史存档内的折叠附录，无需再做字符串切片重排
+    tpl_ordered = TPL.replace("__LEGACY_METH__", LEGACY_METH_TPL)
 
     html = (tpl_ordered
             .replace("__LIVE_CSS__", live_css)
             .replace("__HERO_SUB__", hero_sub)
-            .replace("__LIVE_PANEL__", live_html)
+            .replace("__LIVE_PANEL__", live_main_html)
+            .replace("__SHARE_PANEL__", share_html)
+            .replace("__PREM_PANEL__", prem_html)
             .replace("__P0_CORRECTION__", p0_corr)
             .replace("__LIVE_SCRIPT__", live_js)
             .replace("__SUB_CAPTION__", sub_caption)

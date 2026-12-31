@@ -1,82 +1,109 @@
 # -*- coding: utf-8 -*-
 """
-渲染「最新官方数据与溢价走势」旗舰页签（p10）与相关勘误说明。
+渲染精简后的最新官方数据面板：
+  - build_main_panel  -> #p10   实时与限购（场内精简表 + 场外精简表 + 折叠公告与口径）
+  - build_share_panel -> #pshare 场内新增份额（份额存量/净增汇总表 + 新增柱状图/累计对比曲线 + 折叠明细）
+  - build_prem_panel  -> #pprem  溢价历史走势（折线图 + 区间统计，明细折叠）
+  - build_script      -> 内嵌精简 window.__FUND_DATA__ 并驱动上述交互
+
 纯内嵌数据 + 原生 JS/SVG，无外部 CDN 依赖，适配任意子路径（如 /sp500-cn-comparision/）。
 """
 import html
 import json
+from datetime import datetime, timedelta
 
 
 CSS = r"""
-.blog-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;
-  margin-bottom:14px;padding:9px 16px;background:var(--panel);border:1px solid var(--line);
-  border-radius:10px;font-size:12.5px;color:var(--ink3)}
-.blog-bar a{font-weight:600;color:var(--blue)}
-.lv-banner{background:linear-gradient(135deg,#fff7ed,#fef2f2);border:1px solid #fed7aa;border-left:4px solid #ea580c;
-  border-radius:10px;padding:14px 18px;margin:14px 0 18px;line-height:1.75;font-size:13.5px;color:#7c2d12}
-.lv-banner b{color:#9a3412}
-.lv-banner a{color:#1d4ed8;text-decoration:underline}
-.lv-banner.blue{background:#eff6ff;border-color:#bfdbfe;border-left-color:#2563eb;color:#1e3a8a}
-.lv-banner.blue b{color:#1e40af}
-.lv-subnav{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
-.lv-jump{font-size:12.5px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;
-  background:#f8fafc;color:var(--ink2);cursor:pointer;text-decoration:none}
-.lv-jump:hover{border-color:var(--blue);color:var(--blue)}
-.lv-card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:12px 0}
-.lv-mcard{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:13px 15px;position:relative}
-.lv-mcard .nm{font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.lv-mcard .px{font-size:22px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
-.lv-mcard .row2{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-size:12.5px;color:var(--ink2)}
-.lv-mcard .prem{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;color:#c0392b}
-.lv-mcard .prem.lo{color:#0d9488}
-.lv-mcard .sm{font-size:11.5px;color:var(--ink3);margin-top:4px;line-height:1.5}
-.chip.lv-sh{background:#eff4ff;color:#1d4ed8}
+.site-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px;margin:2px 0 4px}
+.site-head h1{font-size:22px;line-height:1.35;margin:0;letter-spacing:-.3px}
+.site-head .crumb{font-size:12.5px;color:var(--ink3)}
+.site-head .crumb a{color:var(--ink2)}
+.head-meta{font-size:12.5px;color:var(--ink3);margin:4px 0 0;line-height:1.7}
+.tabs{position:sticky;top:0;z-index:40;background:rgba(246,247,249,.96);backdrop-filter:blur(8px);
+  display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;margin:14px 0 0;padding-top:6px;border-bottom:1px solid var(--line)}
+.tab{padding:9px 16px;border:none;background:none;cursor:pointer;font-size:13.5px;color:var(--ink2);
+  border-bottom:2px solid transparent;font-family:inherit;font-weight:500;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.panel{padding-top:14px;scroll-margin-top:56px}
+.hpane{scroll-margin-top:56px}
+
+.lv-banner{background:#f8fafc;border:1px solid var(--line);border-left:3px solid var(--blue);
+  border-radius:8px;padding:10px 14px;margin:0 0 14px;font-size:13px;color:var(--ink2);line-height:1.75}
+.lv-banner b{color:var(--ink)}
+.lv-banner .subline{font-size:12.5px;color:var(--ink3)}
+.lv-sec-title{font-size:16px;margin:22px 0 8px;font-weight:650;color:var(--ink);letter-spacing:-.1px}
+.lv-sec-title .code-tag{font-size:12px;font-weight:400;color:var(--ink3);margin-left:8px}
+.lv-sub{font-size:12px;color:var(--ink3);margin:4px 0 0;line-height:1.65}
+
+.lv-toolbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 10px;font-size:12.5px}
+.lv-toolbar input[type=text],.lv-toolbar select,.sh-select{font:inherit;font-size:12.5px;padding:4px 8px;
+  border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.lv-btn{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:6px;
+  padding:4px 10px;font-size:12px;cursor:pointer}
+.lv-btn:hover{border-color:var(--blue);color:var(--blue)}
+.lv-pills{display:inline-flex;gap:2px;background:#eceef2;padding:2px;border-radius:7px;flex-wrap:wrap}
+.lv-pills button{border:none;background:transparent;padding:4px 10px;font-size:12.5px;border-radius:5px;cursor:pointer;color:var(--ink2);font-family:inherit}
+.lv-pills button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+
+.lv-series-bar{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px;align-items:center}
+.lv-schip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+  border:1px solid var(--line);background:#fff;font-size:12px;cursor:pointer;user-select:none;color:var(--ink3)}
+.lv-schip.on{border-color:currentColor;color:var(--ink);font-weight:600;background:#f8fafc}
+.lv-schip .dot2{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+.tablebox{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+table.lv-table{font-size:12.5px;font-variant-numeric:tabular-nums}
+table.lv-table th{padding:7px 10px;font-size:12px;color:var(--ink2);font-weight:600;background:#f8fafc;
+  cursor:pointer;user-select:none;white-space:nowrap}
+table.lv-table th:hover{color:var(--blue)}
+table.lv-table td{padding:6px 10px;vertical-align:middle;white-space:nowrap;border-bottom:1px solid var(--line2)}
+table.lv-table tbody tr:last-child td{border-bottom:none}
+table.lv-table th:first-child,table.lv-table td:first-child{position:sticky;left:0;background:#fff;z-index:2}
+table.lv-table th:first-child{background:#f8fafc;z-index:3}
+.lv-code-inline{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--ink3);margin-left:5px}
+.lv-subline{font-size:11px;color:var(--ink3);margin-top:1px;font-weight:400}
+.lv-note-inline{font-size:12px;color:var(--ink3)}
+.lv-up{color:#c0392b}.lv-down{color:#0d9488}
+.chip{display:inline-block;padding:1px 7px;border-radius:5px;font-size:11.5px;font-weight:500;line-height:1.6}
+.chip.lv-ok{background:#e9f7f5;color:#0d9488}
+.chip.lv-pause{background:#f1f3f5;color:#6b7280}
 .chip.lv-warn{background:#fdf0ee;color:#c0392b}
 .chip.lv-limit{background:#fdf5e6;color:#b45309}
 .chip.lv-t{background:#f4f0ff;color:#6d28d9}
-.lv-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 12px;
-  background:#fafbfc;border:1px solid var(--line2);border-radius:9px;padding:10px 12px}
-.lv-toolbar label{font-size:12.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.lv-toolbar input[type=text],.lv-toolbar select{font:inherit;font-size:12.5px;padding:5px 9px;
-  border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
-.lv-btn{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:6px;
-  padding:5px 11px;font-size:12.5px;cursor:pointer;transition:all .12s}
-.lv-btn:hover{border-color:var(--blue);color:var(--blue)}
-.lv-btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
-.lv-pills{display:inline-flex;gap:3px;background:#eef1f4;padding:3px;border-radius:8px;flex-wrap:wrap}
-.lv-pills button{border:none;background:transparent;padding:4px 10px;font-size:12.5px;border-radius:6px;cursor:pointer;color:var(--ink2)}
-.lv-pills button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.lv-series-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
-.lv-schip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
-  border:1px solid var(--line);background:#fff;font-size:12.5px;cursor:pointer;user-select:none;color:var(--ink3)}
-.lv-schip.on{border-color:currentColor;color:var(--ink);font-weight:600;background:#f8fafc}
-.lv-schip .dot2{width:10px;height:10px;border-radius:50%;display:inline-block}
-.chart-wrap{position:relative;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;
-  padding:10px 8px 6px;margin-top:8px}
+.chip.lv-etf{background:#eff4ff;color:#1d4ed8}
+a.share-link{color:var(--blue);text-decoration:none;border-bottom:1px dashed #93c5fd}
+a.share-link:hover{border-bottom-style:solid}
+
+details.fold{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 13px;margin:12px 0}
+details.fold summary{cursor:pointer;font-weight:500;font-size:12.5px;color:var(--ink2);user-select:none}
+details.fold[open] summary{margin-bottom:8px;color:var(--ink)}
+details.fold h2{font-size:15px;margin:14px 0 4px}
+details.fold h3{font-size:13.5px;margin:12px 0 6px}
+table th[data-dir="asc"]::after{content:" ↑";color:var(--blue)}
+table th[data-dir="desc"]::after{content:" ↓";color:var(--blue)}
+@media (max-width:640px){
+  .wrap{padding:14px 12px 40px}
+  .site-head h1{font-size:19px}
+  .tab{padding:8px 12px;font-size:13px}
+  table.lv-table td,table.lv-table th{padding:6px 8px}
+}
+
+.chart-wrap{position:relative;width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;
+  padding:8px 8px 4px;margin-top:6px}
 .chart-wrap svg{width:100%;height:auto;display:block;overflow:visible}
-#lv-tooltip{position:absolute;display:none;pointer-events:none;background:rgba(17,24,39,.94);color:#fff;
-  font-size:12px;line-height:1.65;padding:9px 12px;border-radius:8px;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.2);
-  min-width:190px;font-variant-numeric:tabular-nums}
-#lv-daybar{margin:8px 2px 2px;padding:9px 12px;background:#f8fafc;border:1px solid var(--line2);border-radius:8px;
-  font-size:12.5px;color:var(--ink2);line-height:1.7;min-height:42px}
-#lv-daybar a{color:var(--blue);margin-right:10px;text-decoration:none}
-#lv-daybar a:hover{text-decoration:underline}
-.lv-dist{display:flex;height:10px;border-radius:4px;overflow:hidden;min-width:120px;background:#eef1f4}
+.lv-tooltip{position:absolute;display:none;pointer-events:none;background:rgba(17,24,39,.94);color:#fff;
+  font-size:12px;line-height:1.65;padding:8px 11px;border-radius:7px;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.2);
+  min-width:185px;font-variant-numeric:tabular-nums}
+#lv-daybar,#sh-daybar{margin:6px 0 0;padding:7px 11px;background:#f8fafc;border:1px solid var(--line2);border-radius:6px;
+  font-size:12px;color:var(--ink2);line-height:1.65}
+.lv-dist{display:flex;height:9px;border-radius:4px;overflow:hidden;min-width:110px;background:#eef1f4}
 .lv-dist i{display:block;height:100%}
-table.lv-table th{cursor:pointer;user-select:none;white-space:nowrap}
-table.lv-table th:hover{color:var(--blue)}
-table.lv-table td{vertical-align:top;white-space:nowrap}
-table.lv-table td.wrapcell{white-space:normal;min-width:230px;line-height:1.55}
-table.lv-table th:first-child,table.lv-table td:first-child{position:sticky;left:0;background:#fff;z-index:2;
-  box-shadow:2px 0 4px -2px rgba(0,0,0,.08)}
-table.lv-table th:first-child{background:#f8fafc;z-index:3}
-#lv-stat-table td{white-space:normal}
-#lv-stat-table .lv-dist{min-width:110px}
-.lv-code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;color:var(--ink3);display:block}
-.lv-up{color:#c0392b}.lv-down{color:#0d9488}
-.lv-note-inline{font-size:12px;color:var(--ink3);margin-top:4px}
-.lv-disclaimer{margin-top:26px;padding:14px 16px;background:#f8fafc;border:1px solid var(--line);
-  border-radius:10px;font-size:12.5px;color:var(--ink3);line-height:1.75}
+.hist-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin:0 0 12px;padding:9px 12px;
+  background:#f8fafc;border:1px solid var(--line);border-radius:8px;font-size:12.5px;color:var(--ink2)}
+.hist-bar select{font:inherit;font-size:12.5px;padding:4px 9px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.hpane h2{display:none}
+footer{margin-top:36px;padding-top:16px}
 """
 
 
@@ -92,8 +119,30 @@ def fmt_pct(v, nd=2, sign=True):
     return '<span class="%s">%s</span>' % (cls, s % v)
 
 
-def fmt_num(v, nd=4):
-    return "—" if v is None else ("%.*f" % (nd, v))
+def md_short(iso_d):
+    return (iso_d or "")[5:10] or "—"
+
+
+def fmt_sh_delta(v):
+    """份额净增展示：v 单位亿份。红=净增（申购/转入多），绿=净减（赎回/转出多）。"""
+    if v is None:
+        return '<span class="dim">—</span>'
+    if abs(v) < 1e-6:
+        return '<span class="dim">0</span>'
+    cls = "lv-up" if v > 0 else "lv-down"
+    sign = "+" if v > 0 else "-"
+    av = abs(v)
+    if av >= 0.005:
+        body = "%.2f 亿" % av
+    else:
+        wan = av * 10000.0
+        if wan >= 10:
+            body = "%.0f 万份" % wan
+        elif wan >= 1:
+            body = "%.2f 万份" % wan
+        else:
+            body = "%d 份" % int(round(av * 1e8))
+    return '<span class="%s">%s%s</span>' % (cls, sign, body)
 
 
 def build_p0_correction(fd):
@@ -109,189 +158,323 @@ def build_p0_correction(fd):
                 wcls, ws,
                 e.get("aligned") or 0, e.get("aligned") or 0,
                 e.get("book") or 0, e.get("book") or 0))
-    cc = fd.get("cross_check") or {}
     tpl = (
         '<div class="note" style="background:#fef2f2;border-color:#fecaca;color:#7f1d1d">'
-        '<b>⚠ 历史存档与口径勘误（请勿当作当前行情）：</b>本页所有数字停留在 <b>2026-11-19</b>，与最新数据相差一个多月。'
-        '此外，本页第 3 节当时的「溢价」采用 <code>A股收盘价(t) ÷ FSRQ=t 单位净值 − 1</code> 计算——'
-        '但 QDII 基金 <code>FSRQ=d</code> 的净值对应的是<b>美东 d 日收盘</b>（北京 d+1 日凌晨才结束、当日晚间才披露），'
-        'A股 t 日 15:00 收盘时那场美股还没开盘。把当晚美股涨跌放进分母，会在美股大跌日<b>虚增溢价</b>（如 11-19 美东标普跌 2.02%，旧口径把博时 ETF 算成 12.81%，实际对齐昨夜美股收盘的溢价为 10.56%）。'
-        '<br><b>请直接使用顶部第一个页签「最新官方数据与溢价走势」。</b>最新净值为 <code>FSRQ=__NAV_ASOF__</code>，历史序列已与第三方参考站交叉核对（__CC_M__/__CC_T__ 天一致，最大差 __CC_D__ pp）。'
+        '<b>历史存档与口径勘误（固定基准 2026-11-19，请勿当作当前行情）：</b>本页数字停留在 <b>2026-11-19</b>。'
+        '当时「溢价」用 <code>A股收盘价(t) ÷ FSRQ=t 单位净值 − 1</code>，混入了当夜尚未开盘的美股涨跌'
+        '（如 11-19 博时算成 12.81%，对齐昨夜已收盘美股口径为 10.56%）。当前实时数据请看顶部「实时与限购」。'
         '</div>'
-        '<h3 style="color:#991b1b">附：原溢价口径失真对照（以博时 ETF 513500 真实数据复算）</h3>'
+        '<h3 style="color:#991b1b">附：原溢价口径失真对照（博时 ETF 513500）</h3>'
         '<div class="tablebox"><table><thead><tr><th>A股日期 t</th><th>当日收盘价</th>'
-        '<th>FSRQ=t 单位净值</th><th>原旧口径 P(t)/NAV(t)−1<br><span style="font-weight:400">（混入当夜美股涨跌，不建议使用）</span></th>'
-        '<th>对齐昨夜净值 P(t)/NAV(t−1)−1<br><span style="font-weight:400">（本页推荐主口径）</span></th>'
-        '<th>账面静态 P(t)/次新净值−1<br><span style="font-weight:400">（近似收盘时 App 显示）</span></th>'
+        '<th>FSRQ=t 单位净值</th><th>原旧口径 P(t)/NAV(t)−1</th>'
+        '<th>对齐昨夜净值 P(t)/NAV(t−1)−1</th><th>账面静态 P(t)/次新净值−1</th>'
         '</tr></thead><tbody>__ROWS__</tbody></table></div>')
     return (tpl.replace("__NAV_ASOF__", esc(fd.get("nav_asof")))
-            .replace("__CC_M__", str(cc.get("matched") or 0))
-            .replace("__CC_T__", str(cc.get("total") or 0))
-            .replace("__CC_D__", str(cc.get("max_abs_diff_pp") if cc.get("max_abs_diff_pp") is not None else "—"))
             .replace("__ROWS__", "".join(rows)))
 
 
-def build_panel_html(fd):
+# ---------------------------------------------------------------- 份额统计计算
+
+def _non_null_series(sh_obj, code):
+    dates = (sh_obj or {}).get("dates") or []
+    arr = ((sh_obj or {}).get("s") or {}).get(code) or []
+    pts = []
+    for i in range(min(len(dates), len(arr))):
+        if isinstance(arr[i], (int, float)):
+            pts.append((dates[i], float(arr[i])))
+    return pts
+
+
+def compute_share_summary(sh_obj):
+    """返回 {code: {last_d, last_v, d1, d5, d20, d60, d1y, pct5, pct20, pct1y, p20}}。"""
+    out = {}
+    for code, pts in ((c, _non_null_series(sh_obj, c)) for c in ["513500", "513650", "159655", "159612", "161125"]):
+        if len(pts) < 2:
+            continue
+        last_d, last_v = pts[-1]
+
+        def diff_w(w):
+            if len(pts) > w:
+                base_v = pts[-1 - w][1]
+            else:
+                base_v = pts[0][1]
+            d = last_v - base_v
+            pct = (d / base_v * 100) if base_v else None
+            return d, pct
+
+        d1, _ = diff_w(1)
+        d5, p5 = diff_w(5)
+        d20, p20 = diff_w(20)
+        d60, _ = diff_w(60)
+        # 近1年按自然日对齐基准
+        try:
+            cut = (datetime.strptime(last_d, "%Y-%m-%d").date() - timedelta(days=365)).isoformat()
+        except Exception:
+            cut = None
+        base_1y = pts[0][1]
+        if cut:
+            for dd, vv in pts:
+                if dd <= cut:
+                    base_1y = vv
+                else:
+                    break
+        d1y = last_v - base_1y
+        p1y = (d1y / base_1y * 100) if base_1y else None
+        out[code] = {
+            "last_d": last_d, "last_v": last_v,
+            "d1": d1, "d5": d5, "d20": d20, "d60": d60, "d1y": d1y,
+            "pct5": p5, "pct20": p20, "pct1y": p1y,
+        }
+    return out
+
+
+def _small_pct(v):
+    if v is None:
+        return ""
+    if abs(v) < 0.05:
+        s = "0.0%"
+    elif v > 0:
+        s = "+%.1f%%" % v
+    else:
+        s = "%.1f%%" % v
+    return '<div class="lv-subline">%s</div>' % s
+
+
+def _fmt_sh_plain(v):
+    if v is None:
+        return "—"
+    if abs(v) < 1e-6:
+        return "0"
+    sign = "+" if v > 0 else "-"
+    av = abs(v)
+    if av >= 0.005:
+        return "%s%.2f 亿份" % (sign, av)
+    wan = av * 10000.0
+    if wan >= 10:
+        return "%s%.0f 万份" % (sign, wan)
+    if wan >= 1:
+        return "%s%.2f 万份" % (sign, wan)
+    return "%s%d 份" % (sign, int(round(av * 1e8)))
+
+
+# ---------------------------------------------------------------- 面板 1：实时与限购 (#p10)
+
+def _sip_short(sip):
+    s = sip or ""
+    if "暂停定投" in s or "定投一栏即为「否」" in s or ("暂停" in s and "定投" in s and "开通" not in s):
+        return "暂停定投"
+    if "不支持" in s or "「否」" in s or "一栏即为「否」" in s:
+        return "不支持"
+    if "限额" in s or "计入" in s:
+        return "限额内可投"
+    if "可" in s or "开通" in s:
+        return "可定投"
+    return (s[:6] + "…") if len(s) > 6 else (s or "—")
+
+
+def build_main_panel(fd):
     listed = fd.get("listed", [])
     otc = fd.get("otc", [])
     spx = fd.get("spx", {})
     fx = fd.get("fx", {})
+    es = fd.get("es_futures") or {}
     nav_asof = fd.get("nav_asof")
+    today_d = fd.get("today") or ""
 
-    # 顶部 5 只场内实时卡片（服务端直出，JS 禁用时也能看）
-    cards_html = []
+    warns = fd.get("warnings") or []
+    warn_html = ""
+    if warns:
+        warn_html = ('<div class="note" style="margin:0 0 12px;padding:9px 13px;font-size:12.5px">'
+                     '<b>数据健康提示（部分源超时，已沿用上次快照）：</b>'
+                     + "；".join(esc(w) for w in warns[:6]) + "</div>")
+
+    # 动态概览横幅（全部从当轮数据计算，不写死某一天的具体限额数字）
+    buyable = sorted([x for x in otc if (x.get("limit_num") or 0) > 0],
+                     key=lambda z: (-z["limit_num"], z["code"]))
+    buy_parts = []
+    for x in buyable:
+        lim = x["limit_num"]
+        lim_s = ("%d" % lim) if float(lim).is_integer() else str(lim)
+        extra = ""
+        if x.get("share") == "T" or "投顾" in (x.get("rule_status") or ""):
+            extra = "（投顾专属）"
+        elif "直销暂停" in (x.get("rule_status") or "") or "代销" in (x.get("rule_status") or ""):
+            extra = "（代销）"
+        buy_parts.append("%s <b>%s 元/日</b>%s" % (esc(x["short"]), lim_s, extra))
+    paused_cnt = len(otc) - len(buyable)
+    hol_codes = [x for x in otc if x.get("today_holiday_note")]
+    resumes = sorted({x.get("holiday_resume") for x in hol_codes if x.get("holiday_resume")})
+    if buy_parts:
+        l1 = "<b>场外基线可买</b>：" + "、".join(buy_parts) + ("；<b>其余 %d 只暂停申购</b>。" % paused_cnt)
+    else:
+        l1 = "<b>场外基线可买</b>：当前无份额开放常规申购（%d 只均暂停，以今日公告为准）。" % paused_cnt
+    if hol_codes:
+        l1 += (" <span class='lv-subline' style='display:inline'>今日因境外节假日休市，<b>%d/%d</b> 只份额临时暂停场外申赎%s。</span>"
+               % (len(hol_codes), len(otc), ("（预计 %s 恢复）" % " / ".join(resumes)) if resumes else ""))
+    else:
+        l1 += " <span class='lv-subline' style='display:inline'>今日未检出新增境外休市临时暂停（最新净值 FSRQ=%s）。</span>" % esc(nav_asof)
+
+    halt_desc = []
+    warn_names = []
     for x in listed:
-        halts = x.get("today_halts") or []
-        halt_txt = ""
-        if halts:
-            hs = halts[0].get("start") or "09:30"
-            he = halts[0].get("end")
-            halt_txt = ('<div class="sm" style="color:#c0392b">今日停牌 %s–%s 后复牌 · '
-                        '<a href="%s" target="_blank" rel="noopener">公告</a></div>') % (
-                            hs, he or "—", esc(halts[0]["url"]))
-        prem = x.get("prem_rt")
-        prem_cls = "prem" if (prem or 0) >= 0 else "prem lo"
-        prem_s = ("%.2f%%" % prem) if prem is not None else "—"
-        qc = x.get("quote_chg_pct")
-        qc_s = ("%.2f%%" % qc if qc < 0 else "+%.2f%%" % qc) if qc is not None else "—"
-        nav_s = ("%.4f" % x["nav"]) if x.get("nav") is not None else "—"
-        naive_s = ("%.2f%%" % x["prem_naive"]) if x.get("prem_naive") is not None else "—"
-        cards_html.append(
-            '<div class="lv-mcard">'
-            '<div class="nm"><span class="dot" style="background:%s"></span>%s '
-            '<span class="chip %s">%s</span></div>'
-            '<div class="px">%s <span style="font-size:12px;font-weight:500;color:%s">%s</span></div>'
-            '<div class="row2"><span>修正实时溢价</span><span class="%s">%s</span></div>'
-            '<div class="sm">最新净值 %s（FSRQ %s）<br>账面静态溢价 %s ｜ 行情 %s（%s）</div>%s'
-            '</div>' % (
-                esc(x["color"]), esc(x["short"]), "lv-sh" if x["kind"] == "LOF" else "etf", esc(x["kind"]),
-                ("%.3f" % x["price"]) if x.get("price") is not None else "—",
-                "#0d9488" if (qc or 0) < 0 else "#c0392b", qc_s,
-                prem_cls, prem_s, nav_s, esc(x.get("nav_date")),
-                naive_s, esc((x.get("quote_time") or "")[11:16]), esc(x.get("market_phase")),
-                halt_txt))
+        if x.get("today_halts"):
+            hs = x["today_halts"][0]
+            st, en = hs.get("start"), hs.get("end")
+            if st and en:
+                halt_desc.append("%s（%s–%s）" % (x["short"], st, en))
+            elif st:
+                halt_desc.append("%s（%s 起停牌，复牌时间见公告）" % (x["short"], st))
+            else:
+                halt_desc.append("%s（时段以公告原文为准）" % x["short"])
+        if any(a.get("date") == today_d for a in (x.get("risk_ann") or [])) and not x.get("today_halts"):
+            warn_names.append(x["short"])
+    pvals = [x["prem_rt"] for x in listed if x.get("prem_rt") is not None]
+    l2_parts = []
+    if pvals:
+        l2_parts.append("场内 5 只修正实时溢价 <b>%.2f%%–%.2f%%</b>" % (min(pvals), max(pvals)))
+    if halt_desc:
+        l2_parts.append("今日停复牌公告提示：" + "、".join(halt_desc))
+    if warn_names:
+        l2_parts.append("今日发溢价风险提示：" + "、".join(warn_names))
+    l2 = "；".join(l2_parts) + "。" if l2_parts else "场内二级市场照常交易（非交易时段为最近收盘价）。"
 
-    # 场内详表行
+    # 场内份额汇总（用于首屏场内表的「场内份额 / 日增」列）
+    sh_sum = compute_share_summary(fd.get("shares"))
+
     lrows = []
     for x in listed:
         halts = x.get("today_halts") or []
-        halt_html = ""
         if halts:
-            links = '<a href="%s" target="_blank" rel="noopener">停复牌公告</a>' % esc(halts[0]["url"])
-            if halts[0].get("end"):
-                halt_html = '<div class="lv-note-inline" style="color:#c0392b">今日 %s–%s 停牌后复牌（%s）</div>' % (
-                    esc(halts[0].get("start")), esc(halts[0].get("end")), links)
-            else:
-                halt_html = '<div class="lv-note-inline" style="color:#c0392b">今日有停复牌公告（%s）</div>' % links
+            hs = halts[0]
+            st, en = hs.get("start"), hs.get("end")
+            tag = ""
+            if st and en:
+                tag = "<div class='lv-subline' style='color:#c0392b'>今日停牌时段 %s–%s</div>" % (esc(st), esc(en))
+            elif st:
+                tag = "<div class='lv-subline' style='color:#c0392b'>今日 %s 起停牌</div>" % esc(st)
+            dyn_html = '<a href="%s" target="_blank" rel="noopener">停复牌公告 ↗</a>%s' % (esc(hs["url"]), tag)
         else:
-            rlinks = [a for a in (x.get("risk_ann") or []) if a.get("date") == fd.get("today") and a.get("kind") == "warn"]
+            rlinks = [a for a in (x.get("risk_ann") or []) if a.get("date") == today_d and a.get("kind") == "warn"]
             if rlinks:
-                halt_html = '<div class="lv-note-inline"><a href="%s" target="_blank" rel="noopener">今日溢价风险提示公告 ↗</a></div>' % esc(rlinks[0]["url"])
+                dyn_html = '<a href="%s" target="_blank" rel="noopener">溢价风险提示 ↗</a>' % esc(rlinks[0]["url"])
+            else:
+                dyn_html = '<span class="dim" style="font-size:11.5px">今日无新停复牌提示</span>'
+
+        sgzt = x.get("sgzt") or ""
+        if x.get("kind") == "LOF":
+            sub_state = ("<span class='chip lv-pause'>场外暂停申购</span> <span class='lv-subline' style='display:inline'>场内可买卖</span>")
+        elif sgzt == "暂停申购":
+            sub_state = "<span class='chip lv-pause'>一级暂停申购</span>"
+        elif "限制" in sgzt:
+            sub_state = '<span class="chip lv-limit">一级限大额</span>'
+        else:
+            sub_state = "<span class='chip lv-ok'>一级可申购</span>"
+
         mg, cu = x.get("mgmt_fee"), x.get("cust_fee")
         fee_tot = round(mg + cu, 2) if (mg is not None and cu is not None) else None
         fee_s = ("%.2f%%" % fee_tot) if fee_tot is not None else "—"
-        mgc_s = "管 %s 托 %s" % (("%.2f" % mg) if mg is not None else "—", ("%.2f" % cu) if cu is not None else "—")
-        nav_s = ("%.4f" % x["nav"]) if x.get("nav") is not None else "—"
+
+        qc = x.get("quote_chg_pct")
+        qc_s = ("%.2f%%" % qc if qc < 0 else "+%.2f%%" % qc) if qc is not None else "—"
+        qc_cls = "lv-up" if (qc or 0) >= 0 else "lv-down"
+        price_s = ("%.3f" % x["price"]) if x.get("price") is not None else "—"
+
+        sh = sh_sum.get(x["code"])
+        if sh:
+            sh_cell = ('<a href="#pshare" data-goto="pshare" class="share-link" title="点击查看场内新增份额详情">'
+                       '%.2f 亿</a><div class="lv-subline">日增 ' + fmt_sh_delta(sh["d1"]) + "</div>") % sh["last_v"]
+        else:
+            sh_cell = "—"
+
         lrows.append(
             "<tr>"
-            '<td class="name"><b>%s</b><span class="lv-code">%s · %s</span></td>'
-            '<td data-v="%.4f"><b>%s</b><span class="lv-code">%s · %s</span></td>'
-            '<td data-v="%.4f">%s</td>'
-            '<td data-v="%.1f">%s</td>'
-            '<td data-v="%.4f">%s<span class="lv-code">FSRQ %s</span></td>'
-            '<td data-v="%.2f">%s</td>'
-            '<td data-v="%.2f">%s</td>'
-            '<td data-v="%.2f">%s</td>'
-            '<td data-v="%.2f">%s</td>'
-            '<td data-v="%.2f">%s<span class="lv-code">%s</span></td>'
-            '<td data-v="%.2f">%s<span class="lv-code">截至 %s</span></td>'
-            '<td class="wrapcell">二级市场实时买卖（非节假日休市时）%s</td>'
+            '<td class="name"><b>%s</b><span class="lv-code-inline">%s</span></td>'
+            '<td data-v="%s"><b>%s</b> <span class="%s" style="font-size:11.5px">%s</span><div class="lv-subline">%s</div></td>'
+            '<td data-v="%s"><b>%s</b><div class="lv-subline">账面静态 %s</div></td>'
+            '<td data-v="%s">%s<div class="lv-subline">昨收对齐（%s）</div></td>'
+            '<td data-v="%s">%s<div class="lv-subline">FSRQ %s</div></td>'
+            '<td data-v="%s">%s</td>'
+            '<td data-v="%s">%s<div class="lv-subline">%s</div></td>'
+            '<td style="text-align:left">%s %s</td>'
             "</tr>" % (
-                esc(x["name"]), esc(x["code"]), esc(x["kind"]),
-                x.get("price") or 0, ("%.3f" % x["price"]) if x.get("price") is not None else "—", esc(x.get("quote_time")), esc(x.get("market_phase")),
-                x.get("quote_chg_pct") or 0, fmt_pct(x.get("quote_chg_pct")),
-                (x.get("amount_wan") or 0) / 10000.0, ("%.2f 亿" % ((x.get("amount_wan") or 0) / 10000.0)) if x.get("amount_wan") is not None else "—",
-                x.get("nav") or 0, nav_s, esc(x.get("nav_date")),
+                esc(x["short"]), esc(x["code"]),
+                x.get("price") or 0, price_s, qc_cls, qc_s, esc(x.get("market_phase") or ""),
                 x.get("prem_rt") or 0, fmt_pct(x.get("prem_rt")),
-                x.get("prem_naive") or 0, fmt_pct(x.get("prem_naive")),
+                ("%.2f%%" % x["prem_naive"]) if x.get("prem_naive") is not None else "—",
                 x.get("prem_last_close_aligned") or 0, fmt_pct(x.get("prem_last_close_aligned")),
-                x.get("ret_1y") or 0, fmt_pct(x.get("ret_1y")),
-                fee_tot or 0, fee_s, mgc_s,
-                x.get("scale_yi") or 0, ("%.2f 亿" % x["scale_yi"]) if x.get("scale_yi") else "—", esc(x.get("scale_date")),
-                halt_html))
+                esc(x.get("last_close_date") or ""),
+                x.get("nav") or 0, ("%.4f" % x["nav"]) if x.get("nav") is not None else "—", esc(md_short(x.get("nav_date"))),
+                (sh or {}).get("last_v") or 0, sh_cell,
+                fee_tot or 0, fee_s, ("管 %.2f 托 %.2f" % (mg, cu)) if (mg is not None and cu is not None) else "",
+                sub_state, dyn_html))
 
-    # 场外表行
+    # 场外精简表（7 列，单行不换行）
     orows = []
-    for x in sorted(otc, key=lambda z: (0 if z["limit_num"] > 0 else 1, z["family"], z["share"])):
-        limit_badge = ('<span class="chip lv-limit">%s</span>' % esc(x["rule_status"])) if x["limit_num"] > 0 else (
-            '<span class="chip lv-warn">%s</span>' % esc(x["rule_status"]))
-        t_badge = ' <span class="chip lv-t">投顾T</span>' if x.get("advisory_only") else ""
-        mg = x.get("mgmt_fee")
-        cu = x.get("cust_fee")
+    for x in sorted(otc, key=lambda z: (0 if (z.get("limit_num") or 0) > 0 else 1,
+                                        -(z.get("limit_num") or 0), z.get("family") or "", z.get("share") or "")):
+        t_badge = ' <span class="chip lv-t">T类</span>' if (x.get("share") == "T" or "T类" in (x.get("rule_status") or "")) else ""
+        mg, cu = x.get("mgmt_fee"), x.get("cust_fee")
         s_now = x.get("service_fee_now") if x.get("service_fee_now") is not None else 0.0
         tot_now = round(mg + cu + s_now, 2) if (mg is not None and cu is not None) else None
-        fee_line2 = "管%s 托%s 销%.2f" % (("%.2f" % mg) if mg is not None else "—", ("%.2f" % cu) if cu is not None else "—", s_now)
-        fee_title = (x.get("fee_note") or "") or "F10 合同名义管理费率+托管费率+销售服务费率；联接基金持有自家目标ETF部分豁免本层管托费"
-        if x["code"] == "031837" and tot_now is not None:
-            fee_line2 = "优惠销 0.00（标准 0.20）"
-            tot_now = 0.56  # 0.36 + 0.20 + 0.00 当前推广期
-        tot_s = ("%.2f%%" % tot_now) if tot_now is not None else "—"
-        nav_cell_s = ("%.4f" % x["nav"]) if x.get("nav") is not None else "—"
-        redeem_cell = esc(x.get("shzt") or "—")
-        if x.get("today_holiday_note"):
-            hs = x.get("holiday_sources") or []
-            hlink = (' <a href="%s" target="_blank" rel="noopener">依据</a>' % esc(hs[0]["url"])) if hs else ""
-            redeem_cell += '<div class="lv-note-inline" style="color:#b45309">%s%s</div>' % (esc(x["today_holiday_note"]), hlink)
-        newn = x.get("new_rule_notices") or []
-        new_html = ""
-        if newn:
-            new_html = '<div class="lv-note-inline" style="color:#c0392b"><b>检测到更新的业务公告：</b><a href="%s" target="_blank" rel="noopener">%s ↗</a></div>' % (
-                esc(newn[0]["url"]), esc(newn[0]["title"]))
-        extra = (' <a href="%s" target="_blank" rel="noopener" style="font-size:11.5px">细则</a>' % esc(x["extra_url"])) if x.get("extra_url") else ""
-        if x.get("target_prem_rt") is not None:
-            tp = x["target_prem_rt"]
-            target_html = '%s <b class="lv-up">+%.2f%%</b><span class="lv-code">%s · 仅场内参考</span>' % (
-                esc(x.get("target_etf_short")), tp, esc(x.get("target_etf")))
-            tval = "%.2f" % tp
+        fee_line2 = "管 %s%% + 托 %s%% + 销 %.2f%%" % (
+            ("%.2f" % mg) if mg is not None else "—", ("%.2f" % cu) if cu is not None else "—", s_now)
+        fee_title = (x.get("fee_note") or "") or "合同名义年费；联接基金投自家目标 ETF 部分豁免本层管托费"
+
+        rule_title = "%s｜%s（自 %s 起，以基金公司最新公告为准）" % (
+            x.get("rule_status") or "", x.get("rule_detail") or "", x.get("eff_date") or "")
+        hol_buy_tag = ""
+        if x.get("today_holiday_note") and "暂停申购" in x.get("today_holiday_note"):
+            hol_buy_tag = ' <span class="chip lv-limit">今日休市暂停</span>'
+        if (x.get("limit_num") or 0) > 0:
+            lim = x["limit_num"]
+            lim_s = ("%d" % lim) if float(lim).is_integer() else str(lim)
+            sub_chip = '<span class="chip lv-limit" title="%s">限 %s 元/日</span>' % (esc(rule_title), lim_s)
         else:
-            target_html = '<span class="dim">—</span><span class="lv-code">无单一境内目标ETF</span>'
-            tval = "-999"
-        status_key = "limit" if x["limit_num"] > 0 else "pause"
-        search_txt = (x["short"] + " " + x["code"] + " " + (x.get("full_hint") or "")).lower()
+            sub_chip = '<span class="chip lv-pause" title="%s">暂停申购</span>' % esc(rule_title)
+        status_key = "limit" if (x.get("limit_num") or 0) > 0 else "pause"
+
+        sip_s = _sip_short(x.get("sip_rule"))
+        sip_title = esc(x.get("sip_rule") or "—")
+        if x.get("today_holiday_note"):
+            if "暂停赎回" in x.get("today_holiday_note"):
+                rd_cell = '<span class="chip lv-limit" title="%s">休市暂停赎回</span>' % esc(x["today_holiday_note"])
+            else:
+                rd_cell = '<span title="%s">可赎回</span>' % esc(x["today_holiday_note"])
+        else:
+            rd_cell = '<span title="%s">%s</span>' % (esc(x.get("shzt") or "开放赎回"),
+                     "可赎回" if "开放" in (x.get("shzt") or "开放赎回") else esc(x.get("shzt")))
+
+        newn = x.get("new_rule_notices") or []
+        new_html = (' <a href="%s" target="_blank" rel="noopener" style="color:#c0392b;font-size:11.5px" title="%s">新规提醒</a>'
+                    % (esc(newn[0]["url"]), esc(newn[0]["title"]))) if newn else ""
+        search_txt = (x["short"] + " " + x["code"] + " " + (x.get("full_hint") or "") + " " + (x.get("family") or "")).lower()
         orows.append(
             '<tr data-share="%s" data-status="%s" data-family="%s" data-text="%s">' % (
                 esc(x["share"]), status_key, esc(x["family"]), esc(search_txt))
-            + '<td class="name"><b>%s</b>%s<span class="lv-code">%s</span></td>' % (esc(x["short"]), t_badge, esc(x["code"]))
-            + '<td data-v="%.4f">%s<span class="lv-code">%s</span></td>' % (x.get("nav") or 0, nav_cell_s, esc(x.get("nav_date")))
-            + '<td data-v="%s">%s</td>' % (x["ret_1m"] if x.get("ret_1m") is not None else -9999, fmt_pct(x.get("ret_1m")))
-            + '<td data-v="%s">%s</td>' % (x["ret_1y"] if x.get("ret_1y") is not None else -9999, fmt_pct(x.get("ret_1y")))
-            + '<td data-v="%.2f" title="%s"><b>%s</b><span class="lv-code">%s</span></td>' % (
-                tot_now or 0, esc(fee_title), tot_s, esc(fee_line2))
-            + '<td data-v="%s">%s<span class="lv-code">%s</span></td>' % (
-                x.get("scale_yi") if x.get("scale_yi") is not None else -1,
-                ("%.2f 亿" % x["scale_yi"]) if x.get("scale_yi") else "未披露", esc(x.get("scale_date") or "成立未满季"))
-            + '<td data-v="%d" class="wrapcell">%s<span class="lv-code">自 %s 起 ｜ 接口SGZT: %s</span></td>' % (
-                x["limit_num"], limit_badge, esc(x.get("eff_date")), esc(x.get("sgzt") or "—"))
-            + '<td class="wrapcell" style="min-width:150px">%s</td>' % esc(x.get("sip_rule"))
-            + '<td class="wrapcell" style="min-width:210px">%s%s</td>' % (redeem_cell, new_html)
-            + '<td data-v="%s">%s</td>' % (tval, target_html)
-            + '<td><a href="%s" target="_blank" rel="noopener">公告原文 ↗</a>%s</td>' % (esc(x["ann_url"]), extra)
+            + '<td class="name"><b>%s</b>%s<span class="lv-code-inline">%s</span></td>' % (esc(x["short"]), t_badge, esc(x["code"]))
+            + '<td data-v="%.4f">%s<div class="lv-subline">%s</div></td>' % (
+                x.get("nav") or 0, ("%.4f" % x["nav"]) if x.get("nav") is not None else "—", esc(md_short(x.get("nav_date"))))
+            + '<td data-v="%.2f" title="%s · %s">%s</td>' % (
+                tot_now or 0, esc(fee_title), esc(fee_line2), ("%.2f%%" % tot_now) if tot_now is not None else "—")
+            + '<td data-v="%d">%s%s</td>' % (x.get("limit_num") or 0, sub_chip, hol_buy_tag)
+            + '<td title="%s" style="color:%s">%s</td>' % (sip_title, "#6b7280" if sip_s in ("暂停定投", "不支持") else "#1a1d21", esc(sip_s))
+            + "<td>%s</td>" % rd_cell
+            + '<td><a href="%s" target="_blank" rel="noopener">公告 ↗</a>%s</td>' % (esc(x["ann_url"]), new_html)
             + "</tr>")
 
-    # 近 20 条官方溢价风险与停复牌公告汇总
+    # 公告折叠表（最近 16 条）
     ann_rows_all = []
     for x in listed:
         for a in (x.get("risk_ann") or []):
             ann_rows_all.append((a["date"], a["id"], x["short"], a["kind"], a["title"], a["url"]))
     ann_rows_all.sort(key=lambda z: (z[0], z[1]), reverse=True)
-    seen_ann = set()
-    top_anns = []
+    seen_ann, top_anns = set(), []
     for row in ann_rows_all:
         if row[1] in seen_ann:
             continue
         seen_ann.add(row[1])
         top_anns.append(row)
-        if len(top_anns) >= 24:
+        if len(top_anns) >= 16:
             break
     ann_html = "".join(
         '<tr><td>%s</td><td>%s</td><td>%s</td>'
@@ -300,112 +483,232 @@ def build_panel_html(fd):
             esc(url), esc(title)) for d, _, short, kind, title, url in top_anns)
 
     cc = fd.get("cross_check") or {}
-    data_json = json.dumps(fd, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    es_price = ("%.2f" % es.get("price")) if es.get("price") else "—"
+    es_chg = ("+%.2f%%" % es.get("chg_pct")) if es.get("chg_pct") is not None else "—"
+    es_state = "报价 20 分钟内、期货活跃" if es.get("active") else "报价静止（美股/期货休市或非交易时段）"
+    fx_now = ("%.4f" % fx.get("price")) if fx.get("price") else "—"
+    fx_time = esc(fx.get("time") or "—")
 
-    # 动态横幅文案（随每次自动更新重算，绝不把某一天的节假日/停复牌事实写死成永久状态）
-    today_d = fd.get("today") or ""
-    hol_codes = [x for x in otc if x.get("today_holiday_note")]
-    resumes = sorted({x.get("holiday_resume") for x in hol_codes if x.get("holiday_resume")})
-    us_closed = fd.get("us_market_status") in ("closed_holiday", "closed")
-    if hol_codes:
-        resume_txt = ("（预计恢复日：%s）" % " / ".join(resumes)) if resumes else ""
-        li1 = (
-            "<li><b>境外市场时点与节假日暂停（今日 %s）：</b>美东最近已收盘交易日为 <b>%s</b>，标普500 收于 <b>%s</b>"
-            "（较最新净值日 %s 收盘变动 <b>%+.3f%%</b>）。最新已披露单位净值为 <b>FSRQ=%s</b>"
-            "（QDII 净值通常在美股收盘次日晚间披露，存在一天以上披露时滞属正常）。"
-            "按基金公司公告，今日有 <b>%d/16</b> 只场外人民币份额因境外节假日休市暂停场外申购/定投与赎回%s；"
-            "恢复后，原本就暂停申购的份额仍维持原限购规则（详见 C 节每行赎回列与公告链接）。</li>"
-        ) % (esc(today_d), esc(spx.get("last_date")), esc("%.2f" % spx["last_close"]) if spx.get("last_close") else "—",
-             esc(nav_asof), (spx.get("spx_chg_since_nav_pct") or 0), esc(nav_asof),
-             len(hol_codes), esc(resume_txt))
-    else:
-        li1 = (
-            "<li><b>境外市场时点与净值披露（今日 %s）：</b>最新已披露单位净值为 <b>FSRQ=%s</b>；美东最近已收盘交易日为 <b>%s</b>"
-            "（标普500 收于 <b>%s</b>，较净值日收盘变动 <b>%+.3f%%</b>）。今日未从已抓取的节假日公告中检出覆盖今天的新增休市暂停；"
-            "若美股正在盘中，今夜尚未收盘的现货涨跌不计入「按最近美股收盘」估算净值，请结合 ES 期货涨跌参考。</li>"
-        ) % (esc(today_d), esc(nav_asof), esc(spx.get("last_date")),
-             esc("%.2f" % spx["last_close"]) if spx.get("last_close") else "—", (spx.get("spx_chg_since_nav_pct") or 0))
-
-    halt_today_desc = []
-    warn_today_names = []
-    for x in listed:
-        if x.get("today_halts"):
-            hs = x["today_halts"][0]
-            halt_today_desc.append("%s（%s，%s–%s%s）" % (
-                x["short"], x["code"], hs.get("start") or "09:30", hs.get("end") or "待定",
-                " 已复牌" if hs.get("end") else ""))
-        has_today_risk = any(a.get("date") == today_d for a in (x.get("risk_ann") or []))
-        if has_today_risk and not x.get("today_halts"):
-            warn_today_names.append(x["short"])
-    dyn_parts = []
-    if halt_today_desc:
-        dyn_parts.append("今日公告停复牌：" + "、".join(halt_today_desc))
-    if warn_today_names:
-        dyn_parts.append("今日另发溢价风险提示：" + "、".join(warn_today_names))
-    dyn_txt = ("；".join(dyn_parts)) if dyn_parts else "截至本次抓取未检出今日新发停复牌公告（盘中仍可能临时新增，以基金公司最新公告为准）"
-    prem_vals = [x["prem_rt"] for x in listed if x.get("prem_rt") is not None]
-    li2 = (
-        "<li><b>场内 5 只在 A股二级市场交易（与一级申赎额度分开看）：</b>%s。当前修正实时/收盘溢价区间约 <b>%.2f%% ~ %.2f%%</b>（各卡片附行情时间戳与阶段）。"
-        "注意：<b>一级市场申购暂停/限额</b>只影响大额套利机构，<b>不等于散户二级市场不能买</b>——参考站把这两件事混成了一列。</li>"
-    ) % (esc(dyn_txt), min(prem_vals) if prem_vals else 0, max(prem_vals) if prem_vals else 0)
-
-    if us_closed:
-        anchor_note = "当前美股现货处于休市/非盘中状态，分母锚点就是最近已收盘的美股（无今夜未开盘现货变量），比「未扣昨夜美股的账面静态溢价」更贴近此刻资产价值（差值来自净值日之后美股收盘涨跌与汇率变动）。"
-    else:
-        anchor_note = "若美股正在盘中，估算净值以最近已收盘现货为锚，未计入今夜尚未收盘的现货波动（期货实时涨跌已在下方列出供参考）；若处于美股盘后/休市时段，分母即最新已收盘锚点。"
-
-    html_doc = """
-<p class="sub">数据基准：官方最新已披露单位净值 <b>FSRQ=__NAV_ASOF__</b> · 场内行情时间戳见各卡片/表格（A股当前为 <b>__APHASE__</b>） ·
-本模块数据生成于 <b>__GEN__</b>（由脚本定时抓取官方源自动重算，核心数据无变化不重发）。</p>
+    tpl = r"""
 __WARN_HTML__
-
 <div class="lv-banner">
-  <b>📌 当前最新官方状态（先看这三条，避免被第三方网站的旧字段误导）：</b>
-  <ol style="margin:6px 0 0;padding-left:20px">
-    __LI1__
-    __LI2__
-    <li><b>场外「基线可买窗口」（非今日临时休市口径，T 类属投顾专属）：</b>
-    天弘 D（022523）限 <b>100 元/日</b>、<b>天弘 T（031530）限 1,000 元/日</b>（11-30 新设、12-01 起限额，投顾业务专属）、
-    摩根 A（017641）<b>代销限额 1 元/日、直销暂停</b>。其中 T 类只对基金投顾业务投资者开放，普通账户无法直接申购；博时 T（031837，12-07 新设，管费 0.36%）12-15 短暂开放申购后已于 12-16 再次暂停。</li>
-  </ol>
-  <div style="margin-top:6px;font-size:12px">代表性官方规则公告直达（各份额当天最新公告见下方表格内链接）：
-    <a href="https://pdf.dfcfw.com/pdf/H2_AN202612171832825313_1.pdf" target="_blank" rel="noopener">摩根 12-18 规则公告</a> ·
-    <a href="https://pdf.dfcfw.com/pdf/H2_AN202609181829580336_1.pdf" target="_blank" rel="noopener">天弘 9-18 限额公告</a> ·
-    <a href="https://pdf.dfcfw.com/pdf/H2_AN202611301832171556_1.pdf" target="_blank" rel="noopener">天弘 T 增设与限额表</a> ·
-    <a href="https://pdf.dfcfw.com/pdf/H2_AN202612091832500240_1.pdf" target="_blank" rel="noopener">博时年度节假日表</a> ·
-    <a href="https://pdf.dfcfw.com/pdf/H2_AN202612211832952754_1.pdf" target="_blank" rel="noopener">易方达 12-25 休市提示</a> ·
-    <a href="https://pdf.dfcfw.com/pdf/H2_AN202612201832924218_1.pdf" target="_blank" rel="noopener">国泰 12-24~25 休市提示</a>
-  </div>
+  <div>__BUY_LINE__</div>
+  <div style="margin-top:2px">__L2_LINE__</div>
 </div>
 
-<div class="lv-subnav">
-  <a class="lv-jump" href="#lv-sec-prem" data-jump="lv-sec-prem">① 溢价率历史走势（重点）</a>
-  <a class="lv-jump" href="#lv-sec-rt" data-jump="lv-sec-rt">② 场内实时行情与溢价</a>
-  <a class="lv-jump" href="#lv-sec-otc" data-jump="lv-sec-otc">③ 场外基金信息与限购</a>
-  <a class="lv-jump" href="#lv-sec-ann" data-jump="lv-sec-ann">④ 官方溢价风险公告</a>
-  <a class="lv-jump" href="#lv-sec-method" data-jump="lv-sec-method">⑤ 口径与来源核对</a>
-</div>
-
-<h2 id="lv-sec-rt" style="margin-top:22px"><span class="num">A</span>场内实时行情与当前溢价（5 只：4 ETF + 1 LOF）</h2>
-<div class="lv-card-grid">__LIVE_CARDS__</div>
+<h3 class="lv-sec-title" style="margin-top:8px">场内行情与溢价<span class="code-tag">5 只：4 ETF + 1 LOF · 二级市场按场内价实时成交</span></h3>
 <div class="tablebox"><table class="lv-table" id="lv-t-listed">
 <thead><tr>
-  <th>产品</th><th>最新价 / 行情时间</th><th>今日涨跌</th><th>成交额(亿)</th>
-  <th>最新单位净值(FSRQ)</th>
-  <th>实时修正溢价<br><span class="dim" style="font-weight:400">对齐最近美股收盘</span></th>
-  <th>账面静态溢价<br><span class="dim" style="font-weight:400">现价÷最新净值(未扣昨夜美股)</span></th>
-  <th>昨收对齐溢价<br><span class="dim" style="font-weight:400">参考站同口径快照</span></th>
-  <th>近1年净值收益</th><th>管+托年费</th><th>规模(份额)</th><th style="text-align:left">二级交易与今日官方动态</th>
+  <th>产品</th><th>最新价 / 涨跌</th>
+  <th title="现价 ÷ 估算净值 − 1；估算净值对齐最近已收盘美股 SPX 与汇率">实时修正溢价</th>
+  <th title="最近收盘价 ÷ 严格早于昨收的最近 FSRQ 净值 − 1（与溢价历史曲线同口径）">昨收对齐溢价</th>
+  <th>最新净值</th>
+  <th title="交易所清算后场内份额与最近一日净增；点击查看份额与新增详情">场内份额 / 日增</th>
+  <th>管+托年费</th><th style="text-align:left">一级申赎与今日官方动态</th>
 </tr></thead><tbody>__LISTED_ROWS__</tbody></table></div>
-<p class="lv-note-inline">「实时修正溢价」公式：估算净值 = 最新净值 ×（最近已收盘美股标普500 ÷ 净值日 SPX 收盘）×（最新 USD/CNY ÷ 净值日 USDCNY 收盘），现价 ÷ 估算净值 − 1。
-__ANCHOR_NOTE__ ES 期货最新 <b>__ES_PRICE__</b>（较昨结 __ES_CHG__%，报价时间 __ES_TIME__，__ES_STATE__），USD/CNY 最新 <b>__FX_NOW__</b>（__FX_TIME__）。点击表头可排序。</p>
+<p class="lv-sub">点击「场内份额」数字可跳转「场内新增份额」详情；点任意表头可排序（再点一次切换升降序）。场外节假日临时休市时，场内二级市场在非停牌时段仍可正常买卖。</p>
+<details class="fold"><summary>溢价口径说明与宏观参考值（实时修正公式 / 账面静态 / 昨收对齐的区别）</summary>
+  <ul style="font-size:12.5px;margin:6px 0">
+    <li><b>实时修正溢价</b>（推荐看当前贵贱）：现价 ÷ 估算净值 − 1，其中 估算净值 = 最新 FSRQ 净值 ×（最近已收盘美股 SPX ÷ 净值日 SPX）×（最新 USDCNY ÷ 净值日汇率）。SPX 最近收盘 <b>__SPX_LAST__</b>（__SPX_LAST_DATE__，较净值日收盘 __SPX_CHG__%）。</li>
+    <li><b>账面静态溢价</b>：现价 ÷ 最新已披露 FSRQ 净值 − 1（未扣昨夜已发生但尚未披露进 FSRQ 的美股涨跌，仅列于副行供对照）。</li>
+    <li><b>昨收对齐溢价</b>：昨收价 ÷ 严格早于昨收的最近 FSRQ 净值 − 1，与「溢价走势」页签的历史收盘曲线完全同口径。</li>
+    <li><b>期货与汇率参考</b>：ES 期货最新 <b>__ES_PRICE__</b>（较昨结 __ES_CHG__%，__ES_STATE__）；USDCNY <b>__FX_NOW__</b>（__FX_TIME__）。</li>
+  </ul>
+</details>
 
-<h2 id="lv-sec-prem"><span class="num">B</span>溢价率历史走势（场内 5 只可多选对比，官方净值+收盘价自算）</h2>
-<div class="note blue" style="margin-top:8px">
-  <b>默认口径（推荐）：收盘价 ÷ 昨夜美股收盘对应净值（FSRQ 严格早于当日的最近单位净值）− 1</b>。
-  它把分母精确对齐到 A股收盘前最近一场已结束的美股（美东 t−1 收盘，对应 FSRQ=t−1），不含当夜尚未发生的美股涨跌；
-  代表「收盘价相对昨夜资产锚点的溢价」，日内美股期货波动未扣除。上方当前实时修正溢价与历史收盘曲线的口径不同，特意分开展示、不混接成一条假曲线。
+<h3 class="lv-sec-title">场外基金与限购<span class="code-tag">16 只人民币份额 · 按基金净值申赎、自身无二级市场溢价</span></h3>
+<div class="lv-toolbar" id="lv-otc-filter">
+  <input type="text" id="lv-q" placeholder="搜索代码 / 简称 / 公司（如 摩根）" style="min-width:200px">
+  <select id="lv-f-status"><option value="">全部申购状态</option><option value="limit">可申购（含限额）</option><option value="pause">暂停申购</option></select>
+  <select id="lv-f-share"><option value="">全部类别</option><option>A</option><option>C</option><option>D</option><option>E</option><option value="T">T（投顾专属）</option></select>
+  <button class="lv-btn" id="lv-reset-filter">重置</button>
+  <span class="lv-note-inline" id="lv-filter-count"></span>
+  <span class="lv-note-inline">｜悬停「申购限额」标签看完整公告细则</span>
 </div>
+<div class="tablebox"><table class="lv-table" id="lv-t-otc">
+<thead><tr>
+  <th>份额 / 代码</th><th>单位净值</th>
+  <th title="管理费率+托管费率+当前销售服务费率（联接基金豁免规则见悬停提示）">管托销年费</th>
+  <th style="text-align:center">常规申购 / 限额</th><th>定投</th><th>赎回（今日）</th><th style="text-align:left">官方依据</th>
+</tr></thead><tbody id="lv-otc-body">__OTC_ROWS__</tbody></table></div>
+<p class="lv-sub">排序：可申购（含限额）在前，其余按基金公司归组。「常规申购」是公告基线规则，叠加今日境外休市后部分份额当日暂停申赎，已在列中标注。</p>
+<details class="fold"><summary>场外口径补充说明（费率、联接净值传导、申购状态字段区别）</summary>
+  <ul style="font-size:12.5px;margin:6px 0">
+    <li><b>费率列</b>为 F10 合同名义年费（管理 + 托管 + 当前销售服务费；博时联接 T 031837 在 2026-12-07 至 12-31 推广期内按 0% 计，到期自动恢复合同标准 0.20% 并提示以最新公告为准）。联接基金投资自家目标 ETF 的部分<b>豁免本层管托费</b>，中报穿透综合费率见「历史研究存档 → 参与率与费率」。</li>
+    <li><b>联接净值与场内溢价的关系</b>：日净值回归显示联接净值与目标 ETF <b>净值</b>相关性约 1.000、与场内价格相关性仅 0.05–0.13，即联接按目标 ETF 净值传导，<b>不直接承担场内二级溢价</b>。</li>
+    <li><b>接口状态与节假日暂停</b>：<code>SGZT/SHZT</code> 是常规合同状态（<code>SHZT=开放赎回</code> 不代表节假日不休市），节假日临时暂停申赎以基金公司公告 PDF 为准，本页已叠加公告核对。</li>
+    <li>场外份额规模（季报口径）与近 1 月/1 年收益未挤进本表以保持清爽；LOF 场外份额（161125 / 012860）与同代码场内交易份额（161125）分开统计。</li>
+  </ul>
+</details>
+
+<details class="fold"><summary>近期官方溢价风险提示与停复牌公告（最近 __ANN_N__ 条，点击展开）</summary>
+  <div class="tablebox" style="border:none"><table class="lv-table">
+  <thead><tr><th>日期</th><th>基金</th><th>类型</th><th style="text-align:left">公告标题（PDF 原文）</th></tr></thead>
+  <tbody>__ANN_ROWS__</tbody></table></div>
+</details>
+
+<details class="fold"><summary>数据来源、时点对齐与收录范围</summary>
+  <div class="tablebox" style="border:none"><table class="lv-table">
+  <thead><tr><th style="text-align:left">数据项</th><th style="text-align:left">来源</th><th style="text-align:left">口径说明</th></tr></thead>
+  <tbody>
+  <tr><td style="text-align:left">单位净值、申赎状态</td><td style="text-align:left">基金公司净值披露（<code>lsjz</code> / <code>pingzhongdata</code>）+ 公告 PDF</td><td style="text-align:left"><code>FSRQ=d</code> 对应美东 d 日收盘（北京 d+1 日凌晨结束），披露存在 T+1 以上时滞属正常。</td></tr>
+  <tr><td style="text-align:left">场内价格、成交额、停复牌</td><td style="text-align:left">腾讯行情 <code>qt.gtimg.cn</code>（取交易所行情时间戳）+ 不复权日 K + 公告 PDF</td><td style="text-align:left">盘中实时价带时间戳；历史曲线只用已完成交易日收盘价，不混入盘中价。</td></tr>
+  <tr><td style="text-align:left">标普500 点位与汇率</td><td style="text-align:left">SPX 日线（东财 <code>100.SPX</code>，与腾讯 <code>usINX</code> 交叉核对），USDCNY 在岸即期（腾讯）</td><td style="text-align:left">在岸即期汇率与基金估值汇率可能有极小差异。</td></tr>
+  <tr><td style="text-align:left">场内份额与新增</td><td style="text-align:left">深交所官方基金规模接口（<code>scsj_fund_jjgm</code>）；沪市用东财日度份额 + 上交所官方 <code>TOT_VOL</code> 逐日核对覆盖</td><td style="text-align:left">均为<b>交易所每日清算后份额</b>。深市直接取官方；沪市最新日期严格截断至上交所已披露清算日并覆盖核对，避免混入盘中未清算数据。</td></tr>
+  <tr><td style="text-align:left">费率与规则</td><td style="text-align:left">天天基金 F10 基本概况 + 基金公司限购/定投/节假日公告 PDF 逐份核读</td><td style="text-align:left">脚本每轮自动检索更晚的限购/恢复公告，若有更新规则出现会在行内给出「新规提醒」链接。</td></tr>
+  <tr><td style="text-align:left">第三方抽样比对</td><td style="text-align:left">ibyteai 溢价序列（仅作交叉核对）</td><td style="text-align:left">自算「收盘价 ÷ 严格早于当日的最近 FSRQ 净值」与参考站 513500 近 1 年序列核对：<b>__CC_MATCH__/__CC_TOTAL__ 天一致，最大差 __CC_DIFF__ pp</b>。</td></tr>
+  <tr><td style="text-align:left">收录与排除</td><td style="text-align:left" colspan="2">仅<b>市值加权纯标普500</b>人民币份额：场内 4 ETF + 易方达 LOF（161125），场外 16 只份额。排除美元份额（币种不同）与标普等权重/标普100/油气/消费/生物科技/信息科技等非纯市值加权指数产品。</td></tr>
+  </tbody></table></div>
+</details>
+"""
+    return (tpl
+            .replace("__WARN_HTML__", warn_html)
+            .replace("__BUY_LINE__", l1)
+            .replace("__L2_LINE__", l2)
+            .replace("__LISTED_ROWS__", "".join(lrows))
+            .replace("__OTC_ROWS__", "".join(orows))
+            .replace("__ANN_N__", str(len(top_anns)))
+            .replace("__ANN_ROWS__", ann_html)
+            .replace("__SPX_LAST__", ("%.2f" % spx.get("last_close")) if spx.get("last_close") else "—")
+            .replace("__SPX_LAST_DATE__", esc(spx.get("last_date") or "—"))
+            .replace("__SPX_CHG__", ("%+.3f" % (spx.get("spx_chg_since_nav_pct") or 0)))
+            .replace("__ES_PRICE__", es_price).replace("__ES_CHG__", es_chg).replace("__ES_STATE__", esc(es_state))
+            .replace("__FX_NOW__", fx_now).replace("__FX_TIME__", fx_time)
+            .replace("__CC_MATCH__", str(cc.get("matched") or 0))
+            .replace("__CC_TOTAL__", str(cc.get("total") or 0))
+            .replace("__CC_DIFF__", str(cc.get("max_abs_diff_pp") if cc.get("max_abs_diff_pp") is not None else "—")))
+
+
+# ---------------------------------------------------------------- 面板 2：场内新增份额 (#pshare)
+
+def build_share_panel(fd):
+    listed = fd.get("listed", [])
+    sh = fd.get("shares") or {}
+    sh_dates = sh.get("dates") or []
+    summ = compute_share_summary(sh)
+    asof = sh.get("asof") or (sh_dates[-1] if sh_dates else "—")
+    sse_latest = sh.get("sse_latest")
+
+    if not summ:
+        return '<div class="note">暂未获取到场内份额历史数据，请先运行 <code>python scripts/official_data.py</code>。</div>'
+
+    # 动态一句话概括（按近 20 日净增自动归类）
+    growing = []
+    flat = []
+    shrinking = []
+    for x in listed:
+        s = summ.get(x["code"])
+        if not s:
+            continue
+        if s["d20"] > 0.005:
+            growing.append("%s <b>%s</b>%s" % (
+                esc(x["short"]), esc(_fmt_sh_plain(s["d20"])),
+                ("（+%.1f%%）" % s["pct20"]) if s["pct20"] is not None else ""))
+        elif s["d20"] < -0.005:
+            shrinking.append(esc(x["short"]))
+        else:
+            flat.append(esc(x["short"]))
+    insight_parts = []
+    if growing:
+        insight_parts.append("近 20 个交易日份额净增：" + "、".join(growing))
+    if flat:
+        insight_parts.append("份额基本零增长：" + "、".join(flat))
+    if shrinking:
+        insight_parts.append("份额净减：" + "、".join(shrinking))
+    insight = "；".join(insight_parts) + "。" if insight_parts else ""
+
+    rows = []
+    for x in listed:
+        c = x["code"]
+        s = summ.get(c)
+        if not s:
+            continue
+        rows.append(
+            "<tr>"
+            '<td class="name"><span class="dot" style="background:%s;display:inline-block;margin-right:5px"></span><b>%s</b>'
+            '<span class="lv-code-inline">%s</span></td>' % (esc(x["color"]), esc(x["short"]), esc(x["code"])) +
+            '<td data-v="%.6f"><b>%.2f 亿</b><div class="lv-subline">%s</div></td>' % (s["last_v"], s["last_v"], esc(md_short(s["last_d"]))) +
+            '<td data-v="%.6f">%s</td>' % (s["d1"], fmt_sh_delta(s["d1"])) +
+            '<td data-v="%.6f">%s%s</td>' % (s["d5"], fmt_sh_delta(s["d5"]), _small_pct(s["pct5"])) +
+            '<td data-v="%.6f">%s%s</td>' % (s["d20"], fmt_sh_delta(s["d20"]), _small_pct(s["pct20"])) +
+            '<td data-v="%.6f">%s</td>' % (s["d60"], fmt_sh_delta(s["d60"])) +
+            '<td data-v="%.6f">%s%s</td>' % (s["d1y"], fmt_sh_delta(s["d1y"]), _small_pct(s["pct1y"])) +
+            '<td data-v="%.2f">%s</td>' % (x.get("prem_rt") or 0, fmt_pct(x.get("prem_rt"))) +
+            "</tr>")
+
+    options_html = "".join('<option value="%s">%s（%s）</option>' % (x["code"], esc(x["short"]), esc(x["code"])) for x in listed)
+    sse_note = ("上交所官方最新清算日为 <b>%s</b>，沪市份额已核对至该日；" % esc(sse_latest)) if sse_latest else ""
+    tpl = r"""
+<p class="lv-sub" style="margin:0 0 10px">口径：<b>交易所每日清算后场内份额</b>（T 日申赎份额于晚间清算后披露，故最新份额日期 __ASOF__ 通常比当日行情早一个交易日）。
+深市 3 只全部取自深交所官方基金规模接口；沪市 2 只用上交所官方 <code>TOT_VOL</code> 逐日核对最近交易日，历史来自东财日度份额序列。
+易方达 LOF（161125）仅统计<b>场内上市份额</b>，不含场外份额。__SSE_NOTE__若交易所个别交易日未发布规模，缺失日不填 0、差额顺延至下一披露日一并计入。</p>
+
+<div class="lv-banner"><b>份额净增怎么看：</b>场内份额增加 = 一级市场新份额被申购创设（或转托管净流入），是 QDII 额度与套利资金进场的直接证据；份额持续净增通常有助于消化场内溢价，份额锁死（零增长）则溢价缺乏新增供给压制。颜色仅表示份额增减方向（红增绿减），不代表净值涨跌。</div>
+
+<h3 class="lv-sec-title" style="margin-top:12px">场内份额存量与区间新增<span class="code-tag">单位：亿份；新增 = 期末份额 − 期初基准份额</span></h3>
+<div class="tablebox"><table class="lv-table" id="sh-summary-table" data-nosort="0">
+<thead><tr>
+  <th>产品</th><th>最新场内份额</th>
+  <th title="最近两个清算日份额差">近1日新增</th>
+  <th title="最近 5 个交易日累计新增份额（含幅度）">近5日新增</th>
+  <th title="最近 20 个交易日累计新增份额（含幅度）">近20日新增</th>
+  <th title="最近 60 个交易日累计新增份额">近60日新增</th>
+  <th title="近一年（自然日对齐）累计新增份额（含幅度）">近1年新增</th>
+  <th title="当前实时修正溢价，供对照">当前修正溢价</th>
+</tr></thead><tbody>__SHARE_SUM_ROWS__</tbody></table></div>
+<p class="lv-sub">__INSIGHT__（上方汇总为固定窗口口径，不受下方图表时间范围切换影响。）</p>
+
+<h3 class="lv-sec-title">新增份额与份额走势</h3>
+<div class="lv-toolbar">
+  <div class="lv-pills" id="sh-view-pills">
+    <button data-v="day" class="on">每日新增（柱状）</button>
+    <button data-v="cum">区间累计新增（多线对比）</button>
+  </div>
+  <div class="lv-pills" id="sh-range-pills">
+    <button data-r="3m">近3月</button><button data-r="6m">近6月</button>
+    <button data-r="1y" class="on">近1年</button><button data-r="3y">近3年</button>
+  </div>
+  <span class="lv-note-inline" id="sh-mode-hint"></span>
+</div>
+<div class="lv-series-bar" id="sh-series-bar"></div>
+<div class="chart-wrap" id="sh-chart-wrap">
+  <div id="sh-chart"></div>
+  <div class="lv-tooltip" id="sh-tooltip"></div>
+</div>
+<div id="sh-daybar"></div>
+
+<div class="tablebox" style="margin-top:10px"><table class="lv-table" id="sh-stat-table">
+<thead><tr><th style="text-align:left">所选区间统计</th><th>期末份额(亿份)</th><th>区间净增(亿份)</th><th>区间增幅</th><th>份额净增天数占比</th></tr></thead>
+<tbody id="sh-stat-body"></tbody></table></div>
+
+<details class="fold" id="sh-detail-details">
+  <summary>每日份额与新增明细（含当日对齐溢价对照，点击展开）</summary>
+  <div class="lv-toolbar">
+    <label>产品 <select class="sh-select" id="sh-detail-code">__DETAIL_OPTIONS__</select></label>
+    <span class="lv-note-inline" id="sh-detail-info"></span>
+  </div>
+  <div class="tablebox"><table class="lv-table">
+    <thead><tr><th>清算日期</th><th>场内份额(亿份)</th><th>当日新增(亿份)</th><th>当日份额变化</th><th>当日收盘对齐溢价</th></tr></thead>
+    <tbody id="sh-detail-body"></tbody></table></div>
+  <div style="margin-top:8px"><button class="lv-btn" id="sh-more-btn">加载更多（+50 条）</button></div>
+</details>
+"""
+    return (tpl
+            .replace("__ASOF__", esc(asof))
+            .replace("__SSE_NOTE__", sse_note)
+            .replace("__SHARE_SUM_ROWS__", "".join(rows))
+            .replace("__INSIGHT__", insight)
+            .replace("__DETAIL_OPTIONS__", options_html))
+
+
+# ---------------------------------------------------------------- 面板 3：溢价历史走势 (#pprem)
+
+def build_prem_panel(fd):
+    listed = fd.get("listed", [])
+    options_html = "".join('<option value="%s">%s（%s）</option>' % (x["code"], esc(x["short"]), esc(x["code"])) for x in listed)
+    return r"""
+<p class="lv-sub" style="margin:0 0 10px">历史收盘口径：<b>收盘价(t) ÷ FSRQ 严格早于当日的最近单位净值 − 1</b>（主口径「a」），把分母精确对齐到 A股收盘前最近一场已结束的美股；
+「b」账面静态口径为 <code>收盘价 ÷ 次新披露净值 − 1</code>（受披露滞后影响偏大）。盘中「实时修正溢价」不混入本曲线。</p>
 <div class="lv-series-bar" id="lv-series-bar"></div>
 <div class="lv-toolbar">
   <div class="lv-pills" id="lv-range-pills">
@@ -417,119 +720,44 @@ __ANCHOR_NOTE__ ES 期货最新 <b>__ES_PRICE__</b>（较昨结 __ES_CHG__%，�
     <button data-m="a" class="on">对齐昨夜净值（主口径）</button>
     <button data-m="b">账面静态（披露滞后口径）</button>
   </div>
-  <label><input type="checkbox" id="lv-show-halt" checked> 标记停复牌事件</label>
+  <label style="font-size:12.5px;color:var(--ink2);cursor:pointer"><input type="checkbox" id="lv-show-halt" checked> 标记停复牌事件</label>
 </div>
 <div class="chart-wrap" id="lv-chart-wrap">
   <div id="lv-chart"></div>
-  <div id="lv-tooltip"></div>
+  <div class="lv-tooltip" id="lv-tooltip"></div>
 </div>
 <div id="lv-daybar"></div>
 
-<h3 style="margin-top:22px">所选区间统计（随产品、口径、时间范围实时重算）</h3>
-<div class="tablebox"><table class="lv-table" id="lv-stat-table">
+<div class="tablebox" style="margin-top:10px"><table class="lv-table" id="lv-stat-table">
 <thead><tr>
-  <th style="text-align:left">产品</th><th>区间末值</th><th>均值</th><th>中位数</th>
+  <th style="text-align:left">区间统计（随所选时间/口径重算）</th><th>区间末值</th><th>均值</th>
   <th>区间最高</th><th>区间最低</th><th>末值历史分位</th>
-  <th style="text-align:left">区间分布（&lt;0% / 0–3% / 3–6% / 6–10% / ≥10%）</th>
+  <th style="text-align:left">分布（&lt;0% / 0–3% / 3–6% / 6–10% / ≥10%）</th>
 </tr></thead><tbody id="lv-stat-body"></tbody></table></div>
-<p class="lv-note-inline">分布色带从左到右：折价 &lt;0%（绿）→ 0–3%（蓝）→ 3–6%（琥珀）→ 6–10%（橙红）→ ≥10%（深红）。仅为中性区间划分，不代表「合理」或买卖建议。</p>
+<p class="lv-sub">分布色带从左到右：折价 &lt;0%（绿）→ 0–3%（蓝）→ 3–6%（琥珀）→ 6–10%（橙红）→ ≥10%（深红）。仅为中性区间划分，不代表买卖建议。</p>
 
-<h3 style="margin-top:22px">每日数据明细（单只查看，含收盘价与所用对齐净值）</h3>
-<div class="lv-toolbar">
-  <label>查看产品 <select id="lv-detail-code">__DETAIL_OPTIONS__</select></label>
-  <span class="dim" style="font-size:12px" id="lv-detail-info"></span>
-</div>
-<div class="tablebox"><table class="lv-table" id="lv-detail-table">
-<thead><tr>
-  <th>交易日 t</th><th>A股收盘价</th><th>对齐净值<br><span class="dim" style="font-weight:400">FSRQ 严格早于 t</span></th>
-  <th>对齐净值日期</th><th>对齐溢价率（主口径）</th><th>账面静态溢价率</th>
-</tr></thead><tbody id="lv-detail-body"></tbody></table></div>
-<div style="margin:10px 0"><button class="lv-btn" id="lv-more-btn">加载更多（每次 +50 条）</button></div>
+<details class="fold" id="lv-detail-details">
+  <summary>每日溢价明细表（含对齐净值与净值日期，点击展开）</summary>
+  <div class="lv-toolbar">
+    <label>查看产品 <select id="lv-detail-code" class="sh-select">__DETAIL_OPTIONS__</select></label>
+    <span class="lv-note-inline" id="lv-detail-info"></span>
+  </div>
+  <div class="tablebox"><table class="lv-table">
+  <thead><tr>
+    <th>交易日 t</th><th>A股收盘价</th><th>对齐净值</th>
+    <th>对齐净值日期 FSRQ</th><th>对齐溢价率（主口径）</th><th>账面静态溢价率</th>
+  </tr></thead><tbody id="lv-detail-body"></tbody></table></div>
+  <div style="margin-top:8px"><button class="lv-btn" id="lv-more-btn">加载更多（每次 +50 条）</button></div>
+</details>
+""".replace("__DETAIL_OPTIONS__", options_html)
 
-<h2 id="lv-sec-otc"><span class="num">C</span>场外基金信息与限购（16 只人民币份额，含 2026-11/12 新设 T 类）</h2>
-<div class="note">
-  <b>为什么参考站和你的旧额度表会看错：</b>
-  ① 场外按基金净值申赎，<b>自身没有二级市场溢价率</b>（参考站场外行的「溢价率」本来就是空值）；下表「关联场内溢价」只针对有明确目标 ETF 的联接基金和 LOF 展示，帮助理解「如果买不进场外、转去场内买目标 ETF 要付多少溢价」，<b>不表示联接净值承担了这笔溢价</b>（已用日净值回归验证：联接净值与目标 ETF 净值相关性约 1.000，与场内价相关性仅 0.05–0.13）。
-  ② 参考站把 161125 只归成场外、漏了场内 LOF 交易与溢价；又把非标普500市值加权的油气/消费/生物科技/信息科技/等权重/标普100 混进「标普500」分类。
-  ③ 费率列为 F10 合同名义年费（管理+托管+销售服务），联接基金投自家目标 ETF 部分豁免本层管托费（中报穿透综合费率见「参与率与费率」页签）。份额规模按份额类别披露（截止 2026-09-30），T 类因成立不足一季暂未披露规模。
-</div>
-<div class="lv-toolbar" id="lv-otc-filter">
-  <input type="text" id="lv-q" placeholder="搜索名称 / 代码（如 摩根、031530）" style="min-width:230px">
-  <select id="lv-f-share"><option value="">全部份额类别</option><option>A</option><option>C</option><option>D</option><option>E</option><option value="T">T（投顾专属）</option></select>
-  <select id="lv-f-status"><option value="">全部常规申购状态</option><option value="limit">仅基线有限额（非暂停）</option><option value="pause">基线暂停申购</option></select>
-  <select id="lv-f-family"><option value="">全部基金公司</option><option>摩根</option><option>博时</option><option>易方达</option><option>天弘</option><option>华夏</option><option>国泰</option></select>
-  <button class="lv-btn" id="lv-reset-filter">重置</button>
-  <span class="dim" style="font-size:12px" id="lv-filter-count"></span>
-</div>
-<div class="tablebox"><table class="lv-table" id="lv-t-otc">
-<thead><tr>
-  <th>基金 / 代码</th><th>最新单位净值</th><th>近1月收益</th><th>近1年收益</th>
-  <th title="F10 管理费率+托管费率+当前销售服务费率；鼠标悬停查看说明">管托销年费合计</th>
-  <th>份额规模</th><th style="text-align:left">常规申购规则（公告口径）</th><th style="text-align:left">定投规则</th>
-  <th style="text-align:left">赎回（含今日休市叠加提示）</th><th>关联场内实时溢价</th><th style="text-align:left">官方依据</th>
-</tr></thead><tbody id="lv-otc-body">__OTC_ROWS__</tbody></table></div>
-<p class="lv-note-inline">「近1月/近1年收益」按累计净值复权口径滚动计算（截至 FSRQ=__NAV_ASOF__），成立时间不足的窗口显示「—」（如 12-07 生效的博时 T、11-30 增设的天弘 T），不用几天涨幅冒充月度收益。</p>
 
-<h2 id="lv-sec-ann"><span class="num">D</span>官方溢价风险提示与停复牌公告（最近更新）</h2>
-<p>来源：天天基金公告中心（基金公司公告 PDF 原文直链）。当 QDII 场内溢价持续偏高时，基金公司会密集发布溢价风险提示、甚至申请开盘停牌 1 小时警示风险；这也是观察「溢价是否过热」的官方一手信号。</p>
-<div class="tablebox"><table><thead><tr><th>公告日期</th><th>基金</th><th>类型</th><th style="text-align:left">公告标题（点击查看 PDF 原文）</th></tr></thead>
-<tbody>__ANN_ROWS__</tbody></table></div>
+def build_panel_html(fd):
+    """兼容外部直接调用：依次拼接三块面板 HTML。"""
+    return build_main_panel(fd) + build_share_panel(fd) + build_prem_panel(fd)
 
-<h2 id="lv-sec-method"><span class="num">E</span>数据来源、时点对齐与交叉核对</h2>
-<div class="tablebox"><table>
-<thead><tr><th style="text-align:left">数据项</th><th style="text-align:left">来源</th><th style="text-align:left">时点 / 口径说明</th></tr></thead>
-<tbody>
-<tr><td style="text-align:left">单位净值、申购/赎回状态</td><td style="text-align:left">天天基金官方净值披露接口 <code>api.fund.eastmoney.com/f10/lsjz</code> 与 <code>pingzhongdata</code>（带防 CDN 旧缓存参数），并用 lsjz 最新记录回补</td><td style="text-align:left">最新 <code>FSRQ=__NAV_ASOF__</code>。<code>FSRQ=d</code> 对应美东 d 日收盘。接口 <code>SHZT=开放赎回</code> 是常规合同状态，<b>不含节假日临时暂停</b>，故本页额外叠加官方节假日公告。</td></tr>
-<tr><td style="text-align:left">场内价格、成交额、行情时间</td><td style="text-align:left">腾讯行情 <code>qt.gtimg.cn</code>（时间取第 30 字段交易所行情时间，不用服务器接收时间）+ 腾讯不复权日 K</td><td style="text-align:left">盘中实时价带具体时分秒；历史曲线只用 <code>&lt; 今天</code> 的已完成交易日收盘价，不把盘中价混进日频历史。</td></tr>
-<tr><td style="text-align:left">标普500 收盘点位与汇率</td><td style="text-align:left">标普500 日线：东方财富 <code>100.SPX</code>，与腾讯 <code>usINX</code> 交叉核对一致（__SPX_LAST__）；汇率：在岸 USDCNY（腾讯 <code>whUSDCNY</code>）</td><td style="text-align:left">净值日 SPX 收盘到最近已收盘 SPX 的变化 + 即期汇率变化折算估算净值。在岸即期汇率与各家基金估值汇率可能有零点零几个百分点差异。</td></tr>
-<tr><td style="text-align:left">费率、规模、成立日、业绩基准</td><td style="text-align:left">天天基金 F10 基本概况（<code>jbgk</code>），新产品费率与 T 类规则核对基金产品资料概要及增设公告 PDF</td><td style="text-align:left">规模截至 __SCALE_DATE__（季报披露值，非实时估值规模）；博时 T 推广期销售服务费 0% 截至 2026-12-31。</td></tr>
-<tr><td style="text-align:left">限购 / 定投规则</td><td style="text-align:left">基金公司公告 PDF 原文逐份核读（见每行「公告原文」链接）+ 脚本每次运行自动检查是否有更晚的新限购/恢复公告（有则红色置顶提醒）</td><td style="text-align:left">基线规则均已精确到生效日期与限额（含直销/代销差异、单账户单日累计与拒绝规则）。参考站的 <code>purchase_limit</code>、静态网页交易状态缓存滞后或混淆一级/二级市场，未直接采用。</td></tr>
-<tr><td style="text-align:left">参考站交叉核对</td><td style="text-align:left"><a href="https://www.ibyteai.cn/funds?trading_type=0&amp;keyword=%E6%A0%87%E6%99%AE500" target="_blank" rel="noopener">ibyteai（定满仓）基金库</a> —— 仅作抽样比对</td><td style="text-align:left">本页自算的「收盘价÷严格早于当日的最近 FSRQ 净值」序列，与 ibyteai 513500 近 1 年序列核对：<b>__CC_MATCH__/__CC_TOTAL__ 天完全一致，最大差 __CC_DIFF__ pp</b>。参考站列表页的 <code>premium_rate</code> 实为最近一个已完成交易日的收盘对齐值（本页「昨收对齐溢价」列与之同口径），并非盘中实时值；其「跟踪误差」列未注明窗口口径，本页不予采用。</td></tr>
-<tr><td style="text-align:left">明确排除的非目标产品</td><td style="text-align:left" colspan="2">美元份额（017642/017643、003718/012861、018066、013425/013499：币种不同不混入人民币收益横比）；标普500等权重（096001）、标普油气（159518/513350）、标普消费（159529）、标普生物科技（159502）、易方达标普信息科技（161128）、长信标普100等权重（519981）、标普A股红利（562060）等非「标普500市值加权」指数（尽管参考站分类把它们归在 category_id=2「标普500」下）。</td></tr>
-</tbody></table></div>
 
-<div class="lv-disclaimer">
-  <b>免责声明</b>：以上内容基于公开数据和量化分析，仅供参考，不构成投资建议。市场有风险，投资需谨慎。任何投资决策应结合个人风险承受能力、资金状况和投资目标独立判断，必要时咨询持牌专业机构。过往表现不预示未来收益。<br>
-  本页所列溢价率为按公开净值与行情口径计算的参考值，与交易所实时 IOPV、券商 App 盘口口径或可能存在小幅差异；QDII 额度与限购规则随时可能由基金管理人调整，下单前请以基金公司最新公告及销售机构页面校验为准。
-</div>
-"""
-
-    options_html = "".join('<option value="%s">%s（%s）</option>' % (x["code"], esc(x["short"]), esc(x["code"])) for x in listed)
-    warns = fd.get("warnings") or []
-    warn_html = ""
-    if warns:
-        warn_html = ('<div class="note" style="background:#fffbeb;border-color:#fde68a;color:#92400e">'
-                     '<b>数据健康提示：</b>本轮部分数据源响应超时，以下字段已沿用上次成功快照（未填 0、未编造），下次定时运行会自动重试恢复：'
-                     '<ul style="margin:4px 0 0;padding-left:18px">' + "".join("<li>%s</li>" % esc(w) for w in warns) + "</ul></div>")
-
-    html_doc = (html_doc
-                .replace("__WARN_HTML__", warn_html)
-                .replace("__LI1__", li1)
-                .replace("__LI2__", li2)
-                .replace("__ANCHOR_NOTE__", anchor_note)
-                .replace("__NAV_ASOF__", esc(nav_asof))
-                .replace("__APHASE__", esc(fd.get("a_share_phase")))
-                .replace("__GEN__", esc(fd.get("generated_at")))
-                .replace("__SPX_LAST__", ("%.2f" % spx.get("last_close")) if spx.get("last_close") else "—")
-                .replace("__SPX_LAST_DATE__", esc(spx.get("last_date")))
-                .replace("__SPX_CHG__", ("%.3f" % spx.get("spx_chg_since_nav_pct")) if spx.get("spx_chg_since_nav_pct") is not None else "0")
-                .replace("__ES_PRICE__", ("%.2f" % (fd.get("es_futures") or {}).get("price")) if (fd.get("es_futures") or {}).get("price") else "—")
-                .replace("__ES_CHG__", ("+%.2f%%" % (fd.get("es_futures") or {}).get("chg_pct")) if (fd.get("es_futures") or {}).get("chg_pct") is not None else "—")
-                .replace("__ES_TIME__", esc((fd.get("es_futures") or {}).get("quote_time") or "—"))
-                .replace("__ES_STATE__", "当前报价在 20 分钟内、期货活跃交易中" if (fd.get("es_futures") or {}).get("active") else "报价已静止，当前美股/期货休市或非交易时段")
-                .replace("__FX_NOW__", ("%.4f" % fx.get("price")) if fx.get("price") else "—")
-                .replace("__FX_TIME__", esc(fx.get("time") or "—"))
-                .replace("__SCALE_DATE__", esc(listed[0].get("scale_date") if listed else "—"))
-                .replace("__LIVE_CARDS__", "".join(cards_html))
-                .replace("__LISTED_ROWS__", "".join(lrows))
-                .replace("__DETAIL_OPTIONS__", options_html)
-                .replace("__OTC_ROWS__", "".join(orows))
-                .replace("__ANN_ROWS__", ann_html)
-                .replace("__CC_MATCH__", str(cc.get("matched") or 0))
-                .replace("__CC_TOTAL__", str(cc.get("total") or 0))
-                .replace("__CC_DIFF__", str(cc.get("max_abs_diff_pp") if cc.get("max_abs_diff_pp") is not None else "—")))
-    return html_doc
-
+# ---------------------------------------------------------------- 前端 JS（溢价图 + 份额图 + 场外筛选）
 
 PANEL_JS = r"""
 <script>
@@ -540,50 +768,53 @@ window.__FUND_DATA__ = __DATA_JSON__;
   var listed = D.listed || [];
   var byCode = {};
   listed.forEach(function(x){ byCode[x.code] = x; });
+  var dates = D.history.dates || [];
+  var nDates = dates.length;
+  var ndates = D.history.ndates || [];
 
-  // 平滑页内跳转（不触发浏览器原生锚点闪烁）
-  document.querySelectorAll('[data-jump]').forEach(function(a){
-    a.addEventListener('click', function(ev){
-      ev.preventDefault();
-      var el = document.getElementById(a.getAttribute('data-jump'));
-      if (el) el.scrollIntoView({behavior:'smooth', block:'start'});
-    });
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function histVal(s, key, gi){
+    if (!s || !s[key]) return null;
+    var j = gi - (s.s0 || 0);
+    if (j < 0 || j >= s[key].length) return null;
+    return s[key][j];
+  }
+  function histNd(s, gi){
+    if (!s || !s.ni) return '';
+    var j = gi - (s.s0 || 0);
+    if (j < 0 || j >= s.ni.length) return '';
+    var ni = s.ni[j];
+    return (ni >= 0 && ni < ndates.length) ? ndates[ni] : '';
+  }
+
+  // 停复牌事件索引（由后端精简传入 D.halts：{d, c, t, u}）
+  var haltMap = {};
+  (D.halts || []).forEach(function(h){
+    if (!haltMap[h.d]) haltMap[h.d] = [];
+    haltMap[h.d].push({code: h.c, title: h.t, url: h.u, short: (byCode[h.c] || {}).short || h.c});
   });
 
-  // 表格排序（场内 & 场外）
-  function bindSort(tableId){
-    var tb = document.getElementById(tableId);
-    if (!tb || !tb.tBodies.length) return;
-    var ths = tb.querySelectorAll('thead th');
-    Array.prototype.forEach.call(ths, function(th, idx){
-      th.addEventListener('click', function(){
-        var body = tb.tBodies[0];
-        var rows = Array.prototype.slice.call(body.rows);
-        var dir = th.dataset.dir === 'asc' ? -1 : 1;
-        Array.prototype.forEach.call(ths, function(o){ delete o.dataset.dir; });
-        th.dataset.dir = dir === 1 ? 'asc' : 'desc';
-        rows.sort(function(a, b){
-          var ca = a.cells[idx], cb = b.cells[idx];
-          if (!ca || !cb) return 0;
-          var va = ca.getAttribute('data-v'), vb = cb.getAttribute('data-v');
-          var na = va !== null ? parseFloat(va) : NaN;
-          var nb = vb !== null ? parseFloat(vb) : NaN;
-          if (!isNaN(na) && !isNaN(nb)) return (na - nb) * dir;
-          return ca.textContent.localeCompare(cb.textContent, 'zh-CN') * dir;
-        });
-        rows.forEach(function(r){ body.appendChild(r); });
-      });
-    });
-  }
-  bindSort('lv-t-listed');
-  bindSort('lv-t-otc');
+  // 每个产品的日期 -> 主口径溢价映射（供份额明细与份额悬浮框对照当日溢价）
+  var premByDate = {};
+  listed.forEach(function(x){
+    var s = D.history.series[x.code] || {};
+    var m = {};
+    for (var i = 0; i < nDates; i++) {
+      var v = histVal(s, 'a', i);
+      if (v !== null && v !== undefined) m[dates[i]] = v;
+    }
+    premByDate[x.code] = m;
+  });
 
   // 场外筛选
   function applyOtcFilter(){
-    var q = (document.getElementById('lv-q').value || '').trim().toLowerCase();
-    var sh = document.getElementById('lv-f-share').value;
+    var qEl = document.getElementById('lv-q');
+    if (!qEl) return;
+    var q = (qEl.value || '').trim().toLowerCase();
     var st = document.getElementById('lv-f-status').value;
-    var fm = document.getElementById('lv-f-family').value;
+    var sh = document.getElementById('lv-f-share').value;
     var rows = document.querySelectorAll('#lv-otc-body tr');
     var shown = 0;
     Array.prototype.forEach.call(rows, function(r){
@@ -591,57 +822,53 @@ window.__FUND_DATA__ = __DATA_JSON__;
       if (q && (r.getAttribute('data-text') || '').indexOf(q) < 0) ok = false;
       if (sh && r.getAttribute('data-share') !== sh) ok = false;
       if (st && r.getAttribute('data-status') !== st) ok = false;
-      if (fm && r.getAttribute('data-family') !== fm) ok = false;
       r.style.display = ok ? '' : 'none';
       if (ok) shown++;
     });
     document.getElementById('lv-filter-count').textContent = '显示 ' + shown + ' / ' + rows.length + ' 只';
   }
-  ['lv-q','lv-f-share','lv-f-status','lv-f-family'].forEach(function(id){
-    document.getElementById(id).addEventListener('input', applyOtcFilter);
-    document.getElementById(id).addEventListener('change', applyOtcFilter);
-  });
-  document.getElementById('lv-reset-filter').addEventListener('click', function(){
-    document.getElementById('lv-q').value = '';
-    document.getElementById('lv-f-share').value = '';
-    document.getElementById('lv-f-status').value = '';
-    document.getElementById('lv-f-family').value = '';
-    applyOtcFilter();
-  });
-  applyOtcFilter();
-
-  // 溢价历史走势状态
-  var state = { selected: ['513500','513650','159655','159612','161125'], range: '1y', metric: 'a', showHalt: true };
-  var detailState = { code: '513500', shown: 30 };
-  var dates = D.history.dates || [];
-  var nDates = dates.length;
-
-  function renderSeriesBar(){
-    var bar = document.getElementById('lv-series-bar');
-    bar.innerHTML = listed.map(function(x){
-      var on = state.selected.indexOf(x.code) >= 0;
-      return '<span class="lv-schip ' + (on ? 'on' : '') + '" data-code="' + x.code + '" style="' + (on ? 'color:' + x.color : '') + '">'
-        + '<i class="dot2" style="background:' + (on ? x.color : '#cbd5e1') + '"></i>' + x.short + '</span>';
-    }).join('');
-    Array.prototype.forEach.call(bar.querySelectorAll('.lv-schip'), function(el){
-      el.addEventListener('click', function(){
-        var c = el.getAttribute('data-code');
-        var i = state.selected.indexOf(c);
-        if (i >= 0) {
-          if (state.selected.length > 1) state.selected.splice(i, 1);
-        } else {
-          state.selected.push(c);
-        }
-        renderAllChart();
-      });
+  if (document.getElementById('lv-q')) {
+    ['lv-q','lv-f-share','lv-f-status'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el) { el.addEventListener('input', applyOtcFilter); el.addEventListener('change', applyOtcFilter); }
     });
+    var rst = document.getElementById('lv-reset-filter');
+    if (rst) rst.addEventListener('click', function(){
+      document.getElementById('lv-q').value = '';
+      document.getElementById('lv-f-share').value = '';
+      document.getElementById('lv-f-status').value = '';
+      applyOtcFilter();
+    });
+    applyOtcFilter();
   }
 
-  function windowStartIdx(){
+  function niceTicks(vmin, vmax, count){
+    var span = (vmax - vmin) || 1;
+    var rawStep = span / (count || 4);
+    var mag = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
+    var norm = rawStep / mag;
+    // 只用 1/2/5 序列，避免 2.5 步长（如 0.25）在有限小数位下产生不均匀刻度标签
+    var step = (norm >= 5 ? 5 : (norm >= 2 ? 2 : 1)) * mag;
+    var y0 = Math.floor(vmin / step) * step, y1 = Math.ceil(vmax / step) * step;
+    if (y1 === y0) y1 = y0 + step;
+    return {lo: y0, hi: y1, step: step};
+  }
+  function tickStr(v, step, suffix){
+    var nd = step < 1 ? Math.min(6, Math.max(1, Math.ceil(-Math.log(step) / Math.LN10 - 1e-9))) : 0;
+    var s = Math.abs(v) < step * 1e-4 ? (0).toFixed(nd) : (v > 0 && suffix === '%' ? '+' + v.toFixed(nd) : v.toFixed(nd));
+    return s + (suffix || '');
+  }
+
+  // ================= 溢价历史折线图 =================
+  var state = { selected: ['513500','513650','159655','159612','161125'], range: '1y', metric: 'a', showHalt: true };
+  var detailState = { code: '513500', shown: 30, rendered: false };
+
+  function premWindowStartIdx(){
     var r = state.range;
     if (r === 'all') return 0;
     var daysBack = {'3m':92,'6m':183,'1y':365,'3y':1096,'5y':1826}[r] || 365;
-    var endIso = dates[nDates - 1] || '2026-12-24';
+    var endIso = dates[nDates - 1] || '';
+    if (!endIso) return 0;
     var dt = new Date(endIso + 'T00:00:00Z');
     dt.setUTCDate(dt.getUTCDate() - daysBack);
     var cut = dt.toISOString().slice(0, 10);
@@ -653,33 +880,47 @@ window.__FUND_DATA__ = __DATA_JSON__;
     return ans;
   }
 
-  // 停复牌事件索引：date -> {codes:[], items:[]}
-  var haltMap = {};
-  listed.forEach(function(x){
-    (x.risk_ann || []).forEach(function(a){
-      if (a.kind !== 'halt') return;
-      if (!haltMap[a.date]) haltMap[a.date] = [];
-      haltMap[a.date].push({code: x.code, short: x.short, title: a.title, url: a.url});
+  function renderSeriesBar(){
+    var bar = document.getElementById('lv-series-bar');
+    if (!bar) return;
+    bar.innerHTML = listed.map(function(x){
+      var on = state.selected.indexOf(x.code) >= 0;
+      return '<span class="lv-schip ' + (on ? 'on' : '') + '" data-code="' + x.code + '" style="' + (on ? 'color:' + x.color : '') + '">'
+        + '<i class="dot2" style="background:' + (on ? x.color : '#cbd5e1') + '"></i>' + escHtml(x.short) + '</span>';
+    }).join('');
+    Array.prototype.forEach.call(bar.querySelectorAll('.lv-schip'), function(el){
+      el.addEventListener('click', function(){
+        var c = el.getAttribute('data-code');
+        var i = state.selected.indexOf(c);
+        if (i >= 0) {
+          if (state.selected.length > 1) state.selected.splice(i, 1);
+        } else {
+          state.selected.push(c);
+          state.selected.sort(function(a,b){ return listedOrder(a)-listedOrder(b); });
+        }
+        renderAllPrem();
+      });
     });
-  });
-
-  function escHtml(s){
-    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function listedOrder(c){
+    for (var i=0;i<listed.length;i++) if (listed[i].code===c) return i;
+    return 99;
   }
 
   function renderChart(){
     var wrap = document.getElementById('lv-chart');
-    var i0 = windowStartIdx();
+    if (!wrap) return;
+    var i0 = premWindowStartIdx();
     var subDates = dates.slice(i0);
     var N = subDates.length;
     var metric = state.metric;
-    var W = 980, H = 390, L = 58, R = 22, T = 34, B = 46;
+    var W = 980, H = 360, L = 58, R = 34, T = 32, B = 44;
     var pw = W - L - R, ph = H - T - B;
     var vmin = Infinity, vmax = -Infinity;
     state.selected.forEach(function(c){
-      var arr = (D.history.series[c] || {})[metric] || [];
+      var s = D.history.series[c] || {};
       for (var i = i0; i < nDates; i++) {
-        var v = arr[i];
+        var v = histVal(s, metric, i);
         if (v !== null && v !== undefined) {
           if (v < vmin) vmin = v;
           if (v > vmax) vmax = v;
@@ -688,82 +929,58 @@ window.__FUND_DATA__ = __DATA_JSON__;
     });
     if (!isFinite(vmin)) { vmin = 0; vmax = 1; }
     var pad = (vmax - vmin) * 0.08 || 1;
-    vmin -= pad; vmax += pad;
-    // 刻度取整
-    var rawStep = (vmax - vmin) / 4;
-    var mag = Math.pow(10, Math.floor(Math.log(rawStep) / Math.LN10));
-    var norm = rawStep / mag;
-    var step = (norm >= 5 ? 5 : (norm >= 2.5 ? 2.5 : (norm >= 2 ? 2 : 1))) * mag;
-    var y0 = Math.floor(vmin / step) * step, y1 = Math.ceil(vmax / step) * step;
-    if (y1 === y0) y1 = y0 + step;
-    vmin = y0; vmax = y1;
+    var tk = niceTicks(vmin - pad, vmax + pad, 4);
+    vmin = tk.lo; vmax = tk.hi;
+    var step = tk.step;
 
     function xPos(i){ return L + (N <= 1 ? 0 : i * pw / (N - 1)); }
     function yPos(v){ return T + (vmax - v) * ph / (vmax - vmin); }
 
     var svg = [];
     svg.push('<svg viewBox="0 0 ' + W + ' ' + H + '" id="lv-svg" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">');
-    // 网格与 y 轴标签
     for (var yv = vmin; yv <= vmax + step * 0.01; yv += step) {
       var yy = yPos(yv);
       var isZero = Math.abs(yv) < step * 0.05;
       svg.push('<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + yy.toFixed(1) + '" stroke="' + (isZero ? '#94a3b8' : '#e6e9ef') + '" stroke-width="' + (isZero ? 1.2 : 1) + '" ' + (isZero ? 'stroke-dasharray="4,3"' : '') + '/>');
-      var lbl = (Math.abs(yv) < 1e-9 ? '0' : (yv > 0 ? '+' : '') + yv.toFixed(step < 1 ? 1 : 0)) + '%';
-      svg.push('<text x="' + (L - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#6b7280">' + lbl + '</text>');
+      svg.push('<text x="' + (L - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#6b7280">' + tickStr(yv, step, '%') + '</text>');
     }
-    // x 轴刻度（约 7 个）
     var tickCount = Math.min(7, N);
-    var seenLbl = {};
     for (var ti = 0; ti < tickCount; ti++) {
       var idx = tickCount <= 1 ? 0 : Math.round(ti * (N - 1) / (tickCount - 1));
       var ds = subDates[idx] || '';
-      var lblX = state.range === '3m' || state.range === '6m' ? ds.slice(5) : ds.slice(0, 7);
-      if (tickCount >= 6 && state.range === '3m') lblX = ds.slice(5);
+      var lblX = (state.range === '3m' || state.range === '6m') ? ds.slice(5) : ds.slice(0, 7);
       var xx = xPos(idx);
       svg.push('<line x1="' + xx.toFixed(1) + '" y1="' + (H - B) + '" x2="' + xx.toFixed(1) + '" y2="' + (H - B + 4) + '" stroke="#94a3b8"/>');
-      svg.push('<text x="' + xx.toFixed(1) + '" y="' + (H - B + 20) + '" text-anchor="middle" font-size="11" fill="#6b7280">' + lblX + '</text>');
+      svg.push('<text x="' + xx.toFixed(1) + '" y="' + (H - B + 19) + '" text-anchor="middle" font-size="11" fill="#6b7280">' + lblX + '</text>');
     }
     svg.push('<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#cbd5e1"/>');
 
-    // 停复牌事件标记（顶部小菱形行 + 细点线，按当日是否有选中基金停复牌绘制，避免过密：只在图上画前 40 个间隔均匀的点？改为只画竖向浅红细虚线，仅画「有重大停复牌公告」且数量<=80时；若太多则只画最近 30 个事件日并在图注说明）
-    var haltIndices = [];
     if (state.showHalt) {
+      var haltIndices = [];
       for (var k = i0; k < nDates; k++) {
-        var hd = dates[k];
-        var items = haltMap[hd] || [];
-        var hasSel = items.some(function(it){ return state.selected.indexOf(it.code) >= 0; });
-        if (hasSel) haltIndices.push(k);
+        var items = haltMap[dates[k]] || [];
+        if (items.some(function(it){ return state.selected.indexOf(it.code) >= 0; })) haltIndices.push(k);
       }
-      // 控制标记密度：最多画 45 条浅虚线（等距抽样）+ 顶部小三角，详情通过光标详情栏完整列出
       var stride = Math.max(1, Math.ceil(haltIndices.length / 45));
       for (var hi2 = 0; hi2 < haltIndices.length; hi2 += stride) {
         var ix = haltIndices[hi2];
         var lx = xPos(ix - i0);
         svg.push('<line x1="' + lx.toFixed(1) + '" y1="' + T + '" x2="' + lx.toFixed(1) + '" y2="' + (H - B) + '" stroke="#fca5a5" stroke-width="0.8" stroke-dasharray="2,4" opacity="0.55"/>');
-        svg.push('<path d="M ' + lx.toFixed(1) + ' ' + (T - 5) + ' L ' + (lx + 4).toFixed(1) + ' ' + (T - 11) + ' L ' + (lx - 4).toFixed(1) + ' ' + (T - 5) + ' Z" fill="#ef4444" opacity="0.85"/>');
-      }
-      if (haltIndices.length > 45) {
-        svg.push('<text x="' + (W - R) + '" y="13" text-anchor="end" font-size="10.5" fill="#94a3b8">停复牌事件较密，竖虚线已抽样显示，完整明细见光标日期栏与下方公告表</text>');
+        svg.push('<path d="M ' + lx.toFixed(1) + ' ' + (T - 4) + ' L ' + (lx + 4).toFixed(1) + ' ' + (T - 10) + ' L ' + (lx - 4).toFixed(1) + ' ' + (T - 10) + ' Z" fill="#ef4444" opacity="0.85"/>');
       }
     }
 
-    // 折线
     state.selected.forEach(function(c){
       var meta = byCode[c] || {};
-      var arr = (D.history.series[c] || {})[metric] || [];
+      var s = D.history.series[c] || {};
       var pts = [];
       for (var i = i0; i < nDates; i++) {
-        var v = arr[i];
-        if (v !== null && v !== undefined) {
-          pts.push(xPos(i - i0).toFixed(1) + ',' + yPos(v).toFixed(1));
-        }
+        var v = histVal(s, metric, i);
+        if (v !== null && v !== undefined) pts.push(xPos(i - i0).toFixed(1) + ',' + yPos(v).toFixed(1));
       }
-      if (pts.length) {
-        svg.push('<polyline fill="none" stroke="' + (meta.color || '#2563eb') + '" stroke-width="1.7" stroke-linejoin="round" points="' + pts.join(' ') + '"/>');
-      }
+      if (pts.length) svg.push('<polyline fill="none" stroke="' + (meta.color || '#2563eb') + '" stroke-width="1.7" stroke-linejoin="round" points="' + pts.join(' ') + '"/>');
     });
 
-    // 光标辅助元素（初始隐藏）
     svg.push('<g id="lv-cross" style="display:none">'
       + '<line id="lv-cross-line" y1="' + T + '" y2="' + (H - B) + '" stroke="#475569" stroke-width="1" stroke-dasharray="3,3"/>'
       + '<g id="lv-cross-dots"></g></g>');
@@ -771,31 +988,27 @@ window.__FUND_DATA__ = __DATA_JSON__;
     svg.push('</svg>');
     wrap.innerHTML = svg.join('');
 
-    function showAt(globalIdx, clientX){
+    function showAt(globalIdx){
       globalIdx = Math.max(i0, Math.min(nDates - 1, globalIdx));
       var ds = dates[globalIdx];
       var svgEl = document.getElementById('lv-svg');
       var rect = svgEl.getBoundingClientRect();
       var scaleX = W / rect.width;
-      var localIdx = globalIdx - i0;
-      var cx = xPos(localIdx);
+      var cx = xPos(globalIdx - i0);
       document.getElementById('lv-cross').style.display = '';
       var cl = document.getElementById('lv-cross-line');
       cl.setAttribute('x1', cx); cl.setAttribute('x2', cx);
-      var dots = [];
-      var tipRows = [];
+      var dots = [], tipRows = [];
       state.selected.forEach(function(c){
         var s = D.history.series[c] || {};
-        var v = s[metric][globalIdx];
+        var v = histVal(s, metric, globalIdx);
         var meta = byCode[c] || {};
         if (v !== null && v !== undefined) {
-          var yy = yPos(v);
-          dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + yy.toFixed(1) + '" r="3.6" fill="#fff" stroke="' + meta.color + '" stroke-width="2"/>');
-          tipRows.push('<div style="display:flex;justify-content:space-between;gap:14px"><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:' + meta.color + ';margin-right:5px"></i>' + escHtml(meta.short) + '</span><b>' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%</b></div>');
+          dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + yPos(v).toFixed(1) + '" r="3.6" fill="#fff" stroke="' + meta.color + '" stroke-width="2"/>');
+          tipRows.push('<div style="display:flex;justify-content:space-between;gap:14px"><span>' + escHtml(meta.short) + '</span><b>' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%</b></div>');
         }
       });
       document.getElementById('lv-cross-dots').innerHTML = dots.join('');
-
       var wrapBox = document.getElementById('lv-chart-wrap').getBoundingClientRect();
       var tip = document.getElementById('lv-tooltip');
       tip.innerHTML = '<div style="font-weight:600;margin-bottom:4px">' + ds + '（收盘）</div>' + tipRows.join('');
@@ -804,188 +1017,613 @@ window.__FUND_DATA__ = __DATA_JSON__;
       var tw = tip.offsetWidth || 210;
       if (pxInWrap + tw > wrapBox.width - 10) pxInWrap = pxInWrap - tw - 28;
       tip.style.left = Math.max(4, pxInWrap) + 'px';
-      tip.style.top = '16px';
+      tip.style.top = '12px';
 
-      // 下方当日详情栏（含净值/收盘价与官方停复牌链接）
-      var firstC = state.selected[0];
-      var s0 = D.history.series[firstC] || {};
-      var closeAll = [];
-      state.selected.forEach(function(c){
-        var s = D.history.series[c] || {};
-        closeAll.push((byCode[c] || {}).short + ' 收 ' + (s.c[globalIdx] != null ? Number(s.c[globalIdx]).toFixed(3) : '—'));
+      var closeAll = state.selected.map(function(c){
+        var cv = histVal(D.history.series[c] || {}, 'c', globalIdx);
+        return (byCode[c] || {}).short + ' ' + (cv != null ? Number(cv).toFixed(3) : '—');
       });
       var evs = (haltMap[ds] || []).filter(function(it){ return state.selected.indexOf(it.code) >= 0; });
-      var evHtml = evs.length ? '<br><span style="color:#b45309">当日官方停复牌公告（共 ' + evs.length + ' 条，链接点击看 PDF）：</span><br>' +
-        evs.slice(0, 8).map(function(e){
-          return '<a href="' + escHtml(e.url) + '" target="_blank" rel="noopener">' + escHtml(e.short + '：' + e.title) + ' ↗</a>';
-        }).join(' ') + (evs.length > 8 ? '<span class="dim">…其余 ' + (evs.length - 8) + ' 条见下方公告表</span>' : '') : '';
-      var navInfo = s0.nd[globalIdx] ? (' ｜ 主口径净值基准 FSRQ=' + s0.nd[globalIdx]) : '';
-      document.getElementById('lv-daybar').innerHTML = '<b>' + ds + '</b> ｜ ' + escHtml(closeAll.join('，')) + navInfo + evHtml;
+      var evHtml = evs.length ? '<br><span style="color:#b45309">当日停复牌公告：</span>' +
+        evs.slice(0, 6).map(function(e){ return '<a href="' + escHtml(e.url) + '" target="_blank" rel="noopener" style="color:#2563eb">' + escHtml(e.short) + ' ↗</a>'; }).join(' ') : '';
+      var s0 = D.history.series[state.selected[0]] || {};
+      var ndTxt = histNd(s0, globalIdx) ? ' ｜ 净值锚 FSRQ=' + histNd(s0, globalIdx) : '';
+      document.getElementById('lv-daybar').innerHTML = '<b>' + ds + '</b> ｜ 收盘 ' + escHtml(closeAll.join('，')) + ndTxt + evHtml;
     }
-
     function hideCross(){
       var g = document.getElementById('lv-cross');
       if (g) g.style.display = 'none';
       document.getElementById('lv-tooltip').style.display = 'none';
     }
-
     var hit = document.getElementById('lv-hit');
     hit.addEventListener('mousemove', function(ev){
       var r = hit.getBoundingClientRect();
-      var frac = (ev.clientX - r.left) / r.width;
-      frac = Math.max(0, Math.min(1, frac));
-      var localIdx = Math.round(frac * (N - 1));
-      showAt(i0 + localIdx, ev.clientX);
+      var frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      showAt(i0 + Math.round(frac * (N - 1)));
     });
     hit.addEventListener('mouseleave', hideCross);
     hit.addEventListener('touchstart', function(ev){
       if (ev.touches && ev.touches[0]) {
         var r = hit.getBoundingClientRect();
         var frac = Math.max(0, Math.min(1, (ev.touches[0].clientX - r.left) / r.width));
-        showAt(i0 + Math.round(frac * (N - 1)), ev.touches[0].clientX);
+        showAt(i0 + Math.round(frac * (N - 1)));
       }
     }, {passive:true});
 
-    // 默认详情栏展示最新交易日
     if (nDates > 0) {
       var lastIdx = nDates - 1;
-      var lastD = dates[lastIdx];
       var summary = listed.map(function(x){
-        var s = D.history.series[x.code];
-        var v = s.a[lastIdx];
-        return x.short + ' <b>' + (v != null ? '+' + v.toFixed(2) + '%' : '—') + '</b>';
+        var v = histVal(D.history.series[x.code] || {}, 'a', lastIdx);
+        return escHtml(x.short) + ' <b>' + (v != null ? (v >= 0 ? '+' : '') + v.toFixed(2) + '%' : '—') + '</b>';
       }).join(' · ');
-      var evLast = haltMap[lastD] || [];
-      var evTxt = evLast.length ? (' ｜ 当日有 ' + evLast.length + ' 条停复牌类公告（鼠标移入图表可点链接，或查看下方「官方溢价风险提示与停复牌公告」表）') : '';
-      document.getElementById('lv-daybar').innerHTML = '最新已完成交易日 <b>' + lastD + '</b> 收盘对齐溢价：' + summary + evTxt + '<br><span class="dim" style="font-size:11.5px">提示：鼠标移入图表可查看任意交易日详情及当日停复牌官方公告链接；上方「实时修正溢价」卡片为今日盘中值，未混入下方历史收盘曲线。</span>';
+      document.getElementById('lv-daybar').innerHTML = '最新已完成交易日 <b>' + dates[lastIdx] + '</b> 收盘对齐溢价：' + summary
+        + '<br><span style="font-size:11.5px;color:#7c848e">鼠标移入图表查看任意交易日详情及当日停复牌公告链接；盘中「实时修正溢价」见「实时与限购」页签。</span>';
     }
   }
 
-  function fmtStat(v){
-    return v == null ? '—' : ((v >= 0 ? '+' : '') + v.toFixed(2) + '%');
-  }
+  function fmtStat(v){ return v == null ? '—' : ((v >= 0 ? '+' : '') + v.toFixed(2) + '%'); }
 
   function renderStats(){
-    var i0 = windowStartIdx();
-    var metric = state.metric;
     var body = document.getElementById('lv-stat-body');
+    if (!body) return;
+    var i0 = premWindowStartIdx();
+    var metric = state.metric;
     var htmlRows = [];
     state.selected.forEach(function(c){
       var meta = byCode[c] || {};
-      var arr = (D.history.series[c] || {})[metric] || [];
+      var s = D.history.series[c] || {};
       var vals = [], dts = [];
       for (var i = i0; i < nDates; i++) {
-        if (arr[i] !== null && arr[i] !== undefined) { vals.push(arr[i]); dts.push(dates[i]); }
+        var v = histVal(s, metric, i);
+        if (v !== null && v !== undefined) { vals.push(v); dts.push(dates[i]); }
       }
       if (!vals.length) return;
       var lastV = vals[vals.length - 1];
-      var sum = vals.reduce(function(a,b){return a+b;}, 0);
-      var mean = sum / vals.length;
-      var sv = vals.slice().sort(function(a,b){return a-b;});
-      var median = sv.length % 2 ? sv[(sv.length - 1) >> 1] : (sv[sv.length / 2 - 1] + sv[sv.length / 2]) / 2;
+      var mean = vals.reduce(function(a,b){return a+b;}, 0) / vals.length;
       var maxV = Math.max.apply(null, vals), minV = Math.min.apply(null, vals);
       var maxD = dts[vals.indexOf(maxV)], minD = dts[vals.indexOf(minV)];
       var le = vals.filter(function(v){ return v <= lastV + 1e-9; }).length;
       var pctRank = le / vals.length * 100;
       var bins = [0,0,0,0,0];
-      vals.forEach(function(v){
-        if (v < 0) bins[0]++;
-        else if (v < 3) bins[1]++;
-        else if (v < 6) bins[2]++;
-        else if (v < 10) bins[3]++;
-        else bins[4]++;
-      });
+      vals.forEach(function(v){ if (v < 0) bins[0]++; else if (v < 3) bins[1]++; else if (v < 6) bins[2]++; else if (v < 10) bins[3]++; else bins[4]++; });
       var cols = ['#0d9488','#3b82f6','#f59e0b','#ef4444','#991b1b'];
-      var tips = [];
+      var bar = '<div class="lv-dist" title="' + bins.map(function(n,i){return n+'天';}).join(' / ') + '">';
       for (var b = 0; b < 5; b++) {
-        var pctB = bins[b] / vals.length * 100;
-        tips.push(bins[b] + '天(' + pctB.toFixed(1) + '%)');
+        var pb = bins[b] / vals.length * 100;
+        if (pb > 0) bar += '<i style="width:' + pb.toFixed(2) + '%;background:' + cols[b] + '"></i>';
       }
-      var bar = '<div class="lv-dist" title="' + escHtml(tips.join(' / ')) + '">';
-      for (var b2 = 0; b2 < 5; b2++) {
-        var pctB2 = bins[b2] / vals.length * 100;
-        if (pctB2 > 0) bar += '<i style="width:' + pctB2.toFixed(2) + '%;background:' + cols[b2] + '"></i>';
-      }
-      bar += '</div><div style="font-size:11px;color:#6b7280;margin-top:3px">'
-        + bins[0] + ' / ' + bins[1] + ' / ' + bins[2] + ' / ' + bins[3] + ' / ' + bins[4] + ' 天（共 ' + vals.length + ' 天）</div>';
-      htmlRows.push('<tr><td style="text-align:left"><span class="dot" style="background:' + meta.color + '"></span><b>' + escHtml(meta.short) + '</b></td>'
+      bar += '</div>';
+      htmlRows.push('<tr><td style="text-align:left"><b style="color:' + meta.color + '">' + escHtml(meta.short) + '</b></td>'
         + '<td data-v="' + lastV.toFixed(2) + '"><b>' + fmtStat(lastV) + '</b></td>'
         + '<td data-v="' + mean.toFixed(2) + '">' + fmtStat(mean) + '</td>'
-        + '<td data-v="' + median.toFixed(2) + '">' + fmtStat(median) + '</td>'
-        + '<td data-v="' + maxV.toFixed(2) + '">' + fmtStat(maxV) + '<span class="lv-code">' + maxD + '</span></td>'
-        + '<td data-v="' + minV.toFixed(2) + '">' + fmtStat(minV) + '<span class="lv-code">' + minD + '</span></td>'
+        + '<td data-v="' + maxV.toFixed(2) + '">' + fmtStat(maxV) + '<div class="lv-subline">' + maxD + '</div></td>'
+        + '<td data-v="' + minV.toFixed(2) + '">' + fmtStat(minV) + '<div class="lv-subline">' + minD + '</div></td>'
         + '<td data-v="' + pctRank.toFixed(1) + '">' + pctRank.toFixed(1) + '%</td>'
-        + '<td>' + bar + '</td></tr>');
+        + '<td>' + bar + '<div class="lv-subline">' + bins.join(' / ') + ' 天（共 ' + vals.length + ' 天）</div></td></tr>');
     });
     body.innerHTML = htmlRows.join('');
   }
 
   function renderDetail(resetCount){
     if (resetCount) detailState.shown = 30;
+    var sel = document.getElementById('lv-detail-code');
+    if (!sel || !document.getElementById('lv-detail-body')) return;
+    detailState.code = sel.value || detailState.code;
+    detailState.rendered = true;
     var c = detailState.code;
-    detailState.code = document.getElementById('lv-detail-code').value || c;
-    c = detailState.code;
-    var i0 = windowStartIdx();
+    var i0 = premWindowStartIdx();
     var s = D.history.series[c] || {};
     var rows = [];
     for (var i = nDates - 1; i >= i0; i--) {
-      if (s.c[i] !== null && s.c[i] !== undefined) rows.push(i);
+      if (histVal(s, 'c', i) !== null && histVal(s, 'c', i) !== undefined) rows.push(i);
     }
     var shown = rows.slice(0, detailState.shown);
-    var htmlRows = shown.map(function(i){
-      var av = s.a[i], bv = s.b[i];
-      return '<tr><td>' + dates[i] + '</td><td>' + Number(s.c[i]).toFixed(3) + '</td>'
-        + '<td>' + (s.n[i] != null ? Number(s.n[i]).toFixed(4) : '—') + '</td>'
-        + '<td>' + (s.nd[i] || '—') + '</td>'
-        + '<td><b>' + (av != null ? (av >= 0 ? '+' : '') + av.toFixed(2) + '%' : '—') + '</b></td>'
-        + '<td>' + (bv != null ? (bv >= 0 ? '+' : '') + bv.toFixed(2) + '%' : '—') + '</td></tr>';
-    });
-    document.getElementById('lv-detail-body').innerHTML = htmlRows.join('');
-    document.getElementById('lv-detail-info').textContent = '当前图表时间范围内共 ' + rows.length + ' 个交易日，已显示 ' + Math.min(shown.length, rows.length) + ' 条';
+    document.getElementById('lv-detail-body').innerHTML = shown.map(function(i){
+      var cv = histVal(s, 'c', i), nv = histVal(s, 'n', i);
+      var av = histVal(s, 'a', i), bv = histVal(s, 'b', i);
+      return '<tr><td>' + dates[i] + '</td><td data-v="' + cv + '">' + Number(cv).toFixed(3) + '</td>'
+        + '<td>' + (nv != null ? Number(nv).toFixed(4) : '—') + '</td>'
+        + '<td>' + (histNd(s, i) || '—') + '</td>'
+        + '<td data-v="' + (av != null ? av : -9999) + '"><b>' + (av != null ? (av >= 0 ? '+' : '') + av.toFixed(2) + '%' : '—') + '</b></td>'
+        + '<td data-v="' + (bv != null ? bv : -9999) + '">' + (bv != null ? (bv >= 0 ? '+' : '') + bv.toFixed(2) + '%' : '—') + '</td></tr>';
+    }).join('');
+    document.getElementById('lv-detail-info').textContent = '当前时间范围内共 ' + rows.length + ' 个交易日，已显示 ' + Math.min(shown.length, rows.length) + ' 条';
     document.getElementById('lv-more-btn').style.display = shown.length < rows.length ? '' : 'none';
   }
 
-  function renderAllChart(){
+  function renderAllPrem(){
     renderSeriesBar();
     renderChart();
     renderStats();
-    renderDetail(true);
+    if (detailState.rendered) renderDetail(true);
   }
 
   Array.prototype.forEach.call(document.querySelectorAll('#lv-range-pills button'), function(b){
     b.addEventListener('click', function(){
       Array.prototype.forEach.call(document.querySelectorAll('#lv-range-pills button'), function(o){ o.classList.remove('on'); });
-      b.classList.add('on');
-      state.range = b.getAttribute('data-r');
-      renderAllChart();
+      b.classList.add('on'); state.range = b.getAttribute('data-r'); renderAllPrem();
     });
   });
   Array.prototype.forEach.call(document.querySelectorAll('#lv-metric-pills button'), function(b){
     b.addEventListener('click', function(){
       Array.prototype.forEach.call(document.querySelectorAll('#lv-metric-pills button'), function(o){ o.classList.remove('on'); });
-      b.classList.add('on');
-      state.metric = b.getAttribute('data-m');
-      renderAllChart();
+      b.classList.add('on'); state.metric = b.getAttribute('data-m'); renderAllPrem();
     });
   });
-  document.getElementById('lv-show-halt').addEventListener('change', function(e){
-    state.showHalt = e.target.checked;
-    renderChart();
-  });
-  document.getElementById('lv-detail-code').addEventListener('change', function(){
-    renderDetail(true);
-  });
-  document.getElementById('lv-more-btn').addEventListener('click', function(){
-    detailState.shown += 50;
-    renderDetail(false);
+  if (document.getElementById('lv-show-halt')) {
+    document.getElementById('lv-show-halt').addEventListener('change', function(e){ state.showHalt = e.target.checked; renderChart(); });
+  }
+  if (document.getElementById('lv-detail-code')) {
+    document.getElementById('lv-detail-code').addEventListener('change', function(){ renderDetail(true); });
+  }
+  if (document.getElementById('lv-more-btn')) {
+    document.getElementById('lv-more-btn').addEventListener('click', function(){ detailState.shown += 50; renderDetail(false); });
+  }
+  var lvDet = document.getElementById('lv-detail-details');
+  if (lvDet) lvDet.addEventListener('toggle', function(){ if (lvDet.open && !detailState.rendered) renderDetail(true); });
+  renderAllPrem();
+
+  // ================= 场内份额与新增 =================
+  var S = D.shares || {dates: [], s: {}};
+  var shDates = S.dates || [];
+  var nSh = shDates.length;
+
+  function defaultShareCode(){
+    var best = '513500', bestAbs = -1;
+    listed.forEach(function(x){
+      var arr = S.s[x.code] || [];
+      var lastV = null, baseV = null, n = 0;
+      for (var i = arr.length - 1; i >= 0; i--) {
+        if (arr[i] !== null && arr[i] !== undefined) {
+          if (lastV === null) { lastV = arr[i]; n = 0; }
+          if (n === 20) { baseV = arr[i]; break; }
+          n++;
+          baseV = arr[i];
+        }
+      }
+      var d = (lastV !== null && baseV !== null) ? Math.abs(lastV - baseV) : 0;
+      if (d > bestAbs) { bestAbs = d; best = x.code; }
+    });
+    return best;
+  }
+
+  var shState = { view: 'day', range: '1y', one: defaultShareCode(), multi: listed.map(function(x){ return x.code; }) };
+  var shDetState = { shown: 30, rendered: false };
+
+  function shWindowStartIdx(){
+    var r = shState.range;
+    if (!nSh) return 0;
+    if (r === 'all') return 0;
+    var daysBack = {'3m':92,'6m':183,'1y':365,'3y':1096}[r] || 365;
+    var endIso = shDates[nSh - 1] || '';
+    var dt = new Date(endIso + 'T00:00:00Z');
+    dt.setUTCDate(dt.getUTCDate() - daysBack);
+    var cut = dt.toISOString().slice(0, 10);
+    var lo = 0, hi = nSh - 1, ans = 0;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (shDates[mid] >= cut) { ans = mid; hi = mid - 1; } else { lo = mid + 1; }
+    }
+    return ans;
+  }
+
+  function shArr(c){ return S.s[c] || []; }
+
+  function prevValidShare(arr, i){
+    for (var j = i - 1; j >= 0; j--) {
+      if (arr[j] !== null && arr[j] !== undefined) return arr[j];
+    }
+    return null;
+  }
+
+  // 预计算每只份额的日增量与前缀和（区间累计 O(1) 查询，避免长区间 O(N^2) 重算）
+  var shDeltaMap = {}, shCumMap = {};
+  listed.forEach(function(x){
+    var c = x.code, arr = shArr(c), dArr = [], cArr = [], run = 0;
+    for (var i = 0; i < nSh; i++) {
+      var pv = prevValidShare(arr, i);
+      var cur = (i < arr.length) ? arr[i] : null;
+      var dv = (cur !== null && cur !== undefined && pv !== null) ? (cur - pv) : null;
+      dArr.push(dv);
+      if (dv !== null) run += dv;
+      cArr.push(run);
+    }
+    shDeltaMap[c] = dArr;
+    shCumMap[c] = cArr;
   });
 
-  renderAllChart();
+  function shDeltaAt(c, i){
+    var dArr = shDeltaMap[c] || [];
+    return (i >= 0 && i < dArr.length) ? dArr[i] : null;
+  }
+
+  function shCumRange(c, startIdx, endIdx){
+    if (endIdx < startIdx) return 0;
+    var cm = shCumMap[c] || [];
+    var endV = cm[endIdx] || 0;
+    var prevV = startIdx > 0 ? (cm[startIdx - 1] || 0) : 0;
+    return endV - prevV;
+  }
+
+  function fmtShShort(v){
+    if (v === null || v === undefined) return '—';
+    if (Math.abs(v) < 1e-6) return '0';
+    var sign = v > 0 ? '+' : '-';
+    var av = Math.abs(v);
+    if (av >= 0.005) return sign + av.toFixed(2) + ' 亿';
+    var wan = av * 10000;
+    if (wan >= 10) return sign + wan.toFixed(0) + ' 万份';
+    if (wan >= 1) return sign + wan.toFixed(2) + ' 万份';
+    return sign + Math.round(av * 1e8) + ' 份';
+  }
+
+  function renderShChips(){
+    var bar = document.getElementById('sh-series-bar');
+    if (!bar) return;
+    var hint = document.getElementById('sh-mode-hint');
+    if (hint) hint.textContent = shState.view === 'day' ? '柱状图：单只查看，点击上方标签切换产品' : '累计净增曲线：可多选对比（自区间起点累计的净增份额，单位亿份）';
+    bar.innerHTML = listed.map(function(x){
+      var on = (shState.view === 'day') ? (shState.one === x.code) : (shState.multi.indexOf(x.code) >= 0);
+      return '<span class="lv-schip ' + (on ? 'on' : '') + '" data-code="' + x.code + '" style="' + (on ? 'color:' + x.color : '') + '">'
+        + '<i class="dot2" style="background:' + (on ? x.color : '#cbd5e1') + '"></i>' + escHtml(x.short) + '</span>';
+    }).join('');
+    Array.prototype.forEach.call(bar.querySelectorAll('.lv-schip'), function(el){
+      el.addEventListener('click', function(){
+        var c = el.getAttribute('data-code');
+        if (shState.view === 'day') {
+          shState.one = c;
+        } else {
+          var i = shState.multi.indexOf(c);
+          if (i >= 0) { if (shState.multi.length > 1) shState.multi.splice(i, 1); }
+          else shState.multi.push(c);
+          shState.multi.sort(function(a,b){ return listedOrder(a)-listedOrder(b); });
+        }
+        renderShAll();
+      });
+    });
+  }
+
+  function renderShChart(){
+    var wrap = document.getElementById('sh-chart');
+    if (!wrap || !nSh) return;
+    var i0 = shWindowStartIdx();
+    var subDates = shDates.slice(i0);
+    var N = subDates.length;
+    var W = 980, H = 340, L = 68, R = 34, T = 30, B = 44;
+    var pw = W - L - R, ph = H - T - B;
+    var vmin = Infinity, vmax = -Infinity;
+
+    function seriesAt(c, localIdx){
+      var gi = i0 + localIdx;
+      if (shState.view === 'day') return shDeltaAt(c, gi);
+      // 累计净增：从 i0 起每日增量累加（首日增量相对前一清算日计算，O(1) 前缀和差）
+      return shCumRange(c, i0, gi);
+    }
+
+    if (shState.view === 'day') {
+      var arrD = [];
+      for (var i = i0; i < nSh; i++) {
+        var v = shDeltaAt(shState.one, i);
+        if (v !== null) { vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); arrD.push(v); }
+      }
+      vmin = Math.min(0, isFinite(vmin) ? vmin : 0);
+      vmax = Math.max(0, isFinite(vmax) ? vmax : 0);
+      if (vmax === vmin) vmax = vmin + 0.1;
+      var padD = (vmax - vmin) * 0.12;
+      vmin -= (vmin < 0 ? padD : 0); vmax += (vmax > 0 ? padD : 0);
+    } else {
+      for (var li = i0; li < nSh; li++) {
+        shState.multi.forEach(function(c){
+          var v = seriesAt(c, li - i0);
+          if (v !== null) { vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); }
+        });
+      }
+      if (!isFinite(vmin)) { vmin = -1; vmax = 1; }
+      vmin = Math.min(0, vmin); vmax = Math.max(0, vmax);
+      var padL = (vmax - vmin) * 0.08 || 1;
+      vmin -= padL * 0.5; vmax += padL;
+    }
+    var tk = niceTicks(vmin, vmax, 4);
+    vmin = tk.lo; vmax = tk.hi;
+    var step = tk.step;
+    if (shState.view === 'day') { vmin = Math.min(vmin, 0); vmax = Math.max(vmax, 0); }
+
+    function xPos(i){ return L + (N <= 1 ? pw / 2 : (i + (shState.view === 'day' ? 0.5 : 0)) * pw / (shState.view === 'day' ? N : Math.max(1, N - 1))); }
+    function yPos(v){ return T + (vmax - v) * ph / (vmax - vmin); }
+
+    var svg = [];
+    svg.push('<svg viewBox="0 0 ' + W + ' ' + H + '" id="sh-svg" xmlns="http://www.w3.org/2000/svg" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">');
+    for (var yv = vmin; yv <= vmax + step * 0.01; yv += step) {
+      var yy = yPos(yv);
+      var isZero = Math.abs(yv) < step * 0.05;
+      svg.push('<line x1="' + L + '" y1="' + yy.toFixed(1) + '" x2="' + (W - R) + '" y2="' + yy.toFixed(1) + '" stroke="' + (isZero ? '#64748b' : '#e6e9ef') + '" stroke-width="' + (isZero ? 1.3 : 1) + '" ' + (isZero ? '' : 'stroke-dasharray="0"') + '/>');
+      svg.push('<text x="' + (L - 8) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#6b7280">' + tickStr(yv, step, '') + '</text>');
+    }
+    var tickCount = Math.min(7, N);
+    for (var ti = 0; ti < tickCount; ti++) {
+      var idx = tickCount <= 1 ? 0 : Math.round(ti * (N - 1) / (tickCount - 1));
+      var ds = subDates[idx] || '';
+      var lblX = (shState.range === '3m') ? ds.slice(5) : (shState.range === '3y' ? ds.slice(0, 7) : ds.slice(2, 7));
+      var xx = xPos(idx);
+      svg.push('<text x="' + xx.toFixed(1) + '" y="' + (H - B + 19) + '" text-anchor="middle" font-size="11" fill="#6b7280">' + lblX + '</text>');
+    }
+    svg.push('<line x1="' + L + '" y1="' + (H - B) + '" x2="' + (W - R) + '" y2="' + (H - B) + '" stroke="#cbd5e1"/>');
+    svg.push('<text x="' + L + '" y="13" font-size="11" fill="#6b7280">单位：亿份' + (step < 0.01 ? '（0.01 亿份 = 100 万份）' : '') + '</text>');
+
+    if (shState.view === 'day') {
+      var bw = Math.max(1, Math.min(16, (pw / N) * 0.72));
+      for (var bi = 0; bi < N; bi++) {
+        var dv = shDeltaAt(shState.one, i0 + bi);
+        if (dv === null) continue;
+        var cx0 = xPos(bi), y0 = yPos(0), yv = yPos(dv);
+        var top = Math.min(y0, yv), hh = Math.max(0.8, Math.abs(yv - y0));
+        if (Math.abs(dv) > 1e-6) {
+          svg.push('<rect x="' + (cx0 - bw/2).toFixed(2) + '" y="' + top.toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + hh.toFixed(2) + '" fill="' + (dv > 0 ? '#d94841' : '#0d9488') + '" opacity="0.88" rx="1"/>');
+        }
+      }
+    } else {
+      shState.multi.forEach(function(c){
+        var meta = byCode[c] || {};
+        var pts = [];
+        for (var pi = 0; pi < N; pi++) pts.push(xPos(pi).toFixed(1) + ',' + yPos(seriesAt(c, pi)).toFixed(1));
+        if (pts.length) svg.push('<polyline fill="none" stroke="' + (meta.color || '#2563eb') + '" stroke-width="2" stroke-linejoin="round" points="' + pts.join(' ') + '"/>');
+      });
+    }
+
+    svg.push('<g id="sh-cross" style="display:none">'
+      + '<line id="sh-cross-line" y1="' + T + '" y2="' + (H - B) + '" stroke="#475569" stroke-width="1" stroke-dasharray="3,3"/>'
+      + '<g id="sh-cross-dots"></g></g>');
+    svg.push('<rect id="sh-hit" x="' + L + '" y="' + T + '" width="' + pw + '" height="' + ph + '" fill="transparent"/>');
+    svg.push('</svg>');
+    wrap.innerHTML = svg.join('');
+
+    function showShAt(localIdx){
+      localIdx = Math.max(0, Math.min(N - 1, localIdx));
+      var gi = i0 + localIdx;
+      var ds = shDates[gi];
+      var svgEl = document.getElementById('sh-svg');
+      var rect = svgEl.getBoundingClientRect();
+      var scaleX = W / rect.width;
+      var cx = xPos(localIdx);
+      document.getElementById('sh-cross').style.display = '';
+      var cl = document.getElementById('sh-cross-line');
+      cl.setAttribute('x1', cx); cl.setAttribute('x2', cx);
+      var dots = [], tipRows = [];
+      var codes = (shState.view === 'day') ? [shState.one] : shState.multi;
+      codes.forEach(function(c){
+        var meta = byCode[c] || {};
+        var v = seriesAt(c, localIdx);
+        if (v !== null && v !== undefined) {
+          dots.push('<circle cx="' + cx.toFixed(1) + '" cy="' + yPos(v).toFixed(1) + '" r="3.5" fill="#fff" stroke="' + (meta.color || '#2563eb') + '" stroke-width="2"/>');
+          tipRows.push('<div style="display:flex;justify-content:space-between;gap:14px"><span>' + escHtml(meta.short) + '</span><b>' + escHtml(fmtShShort(v)) + '</b></div>');
+        }
+      });
+      document.getElementById('sh-cross-dots').innerHTML = dots.join('');
+      var wrapBox = document.getElementById('sh-chart-wrap').getBoundingClientRect();
+      var tip = document.getElementById('sh-tooltip');
+      var c0 = shState.one;
+      var extraHtml = '';
+      if (shState.view === 'day') {
+        var curV = shArr(c0)[gi];
+        var dv0 = shDeltaAt(c0, gi);
+        var pctChg = (dv0 !== null && curV !== null && (curV - dv0) !== 0) ? (dv0 / (curV - dv0) * 100) : null;
+        var pm = premByDate[c0] ? premByDate[c0][ds] : undefined;
+        extraHtml = '<div style="margin-top:4px;color:#cbd5e1;font-size:11.5px">份额总量 ' + (curV != null ? curV.toFixed(3) : '—') + ' 亿份'
+          + (pctChg != null ? '（' + (pctChg >= 0 ? '+' : '') + pctChg.toFixed(3) + '%）' : '') + '</div>'
+          + (pm !== undefined ? '<div style="color:#cbd5e1;font-size:11.5px">当日收盘对齐溢价 ' + (pm >= 0 ? '+' : '') + pm.toFixed(2) + '%</div>' : '');
+      }
+      tip.innerHTML = '<div style="font-weight:600;margin-bottom:4px">' + ds + '</div>' + tipRows.join('') + extraHtml;
+      tip.style.display = 'block';
+      var pxInWrap = (cx * scaleX) + (rect.left - wrapBox.left) + 14;
+      var tw = tip.offsetWidth || 200;
+      if (pxInWrap + tw > wrapBox.width - 10) pxInWrap = pxInWrap - tw - 28;
+      tip.style.left = Math.max(4, pxInWrap) + 'px';
+      tip.style.top = '12px';
+
+      if (shState.view === 'day') {
+        var dayV = shArr(shState.one)[gi], dayD = shDeltaAt(shState.one, gi);
+        var pm2 = premByDate[shState.one] ? premByDate[shState.one][ds] : undefined;
+        document.getElementById('sh-daybar').innerHTML = '<b>' + escHtml(byCode[shState.one].short) + ' · ' + ds + '</b> ｜ 场内份额 <b>'
+          + (dayV != null ? dayV.toFixed(3) : '—') + '</b> 亿份 ｜ 当日新增 <b>' + escHtml(fmtShShort(dayD)) + '</b>'
+          + (pm2 !== undefined ? ' ｜ 当日收盘对齐溢价 <b>' + (pm2 >= 0 ? '+' : '') + pm2.toFixed(2) + '%</b>' : '');
+      } else {
+        var cParts = shState.multi.map(function(c){
+          return escHtml(byCode[c].short) + ' <b>' + escHtml(fmtShShort(seriesAt(c, localIdx))) + '</b>';
+        }).join(' · ');
+        document.getElementById('sh-daybar').innerHTML = '<b>' + ds + '</b> 区间累计新增（自区间前一日份额起算）：' + cParts;
+      }
+    }
+    function hideShCross(){
+      var g = document.getElementById('sh-cross');
+      if (g) g.style.display = 'none';
+      document.getElementById('sh-tooltip').style.display = 'none';
+    }
+    var hit = document.getElementById('sh-hit');
+    hit.addEventListener('mousemove', function(ev){
+      var r = hit.getBoundingClientRect();
+      var frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      var li = shState.view === 'day' ? Math.floor(frac * N) : Math.round(frac * (N - 1));
+      showShAt(li);
+    });
+    hit.addEventListener('mouseleave', hideShCross);
+    hit.addEventListener('touchstart', function(ev){
+      if (ev.touches && ev.touches[0]) {
+        var r = hit.getBoundingClientRect();
+        var frac = Math.max(0, Math.min(1, (ev.touches[0].clientX - r.left) / r.width));
+        showShAt(shState.view === 'day' ? Math.floor(frac * N) : Math.round(frac * (N - 1)));
+      }
+    }, {passive:true});
+
+    // 默认底部栏：区间最新份额日
+    if (nSh > 0) {
+      var lastI = nSh - 1, dsLast = shDates[lastI];
+      if (shState.view === 'day') {
+        var vLast = shArr(shState.one)[lastI], dLast = shDeltaAt(shState.one, lastI);
+        var pmL = premByDate[shState.one] ? premByDate[shState.one][dsLast] : undefined;
+        document.getElementById('sh-daybar').innerHTML = '最新清算日 <b>' + dsLast + '</b> ｜ ' + escHtml(byCode[shState.one].short)
+          + ' 场内份额 <b>' + (vLast != null ? vLast.toFixed(3) : '—') + '</b> 亿份，当日新增 <b>' + escHtml(fmtShShort(dLast)) + '</b>'
+          + (pmL !== undefined ? '，当日收盘对齐溢价 <b>' + (pmL >= 0 ? '+' : '') + pmL.toFixed(2) + '%</b>' : '')
+          + '<br><span style="font-size:11.5px;color:#7c848e">红柱=当日份额净增，绿柱=净减；鼠标移入查看任意日期的新增与当日溢价对照。</span>';
+      } else {
+        var cP2 = shState.multi.map(function(c){ return escHtml(byCode[c].short) + ' <b>' + escHtml(fmtShShort(seriesAt(c, N - 1))) + '</b>'; }).join(' · ');
+        document.getElementById('sh-daybar').innerHTML = '<b>' + dsLast + '</b> 区间累计新增（起点：' + shDates[i0] + ' 前一日份额）：' + cP2;
+      }
+    }
+  }
+
+  function renderShStats(){
+    var body = document.getElementById('sh-stat-body');
+    if (!body || !nSh) return;
+    var i0 = shWindowStartIdx();
+    var codes = (shState.view === 'day') ? [shState.one] : shState.multi;
+    body.innerHTML = codes.map(function(c){
+      var arr = shArr(c), meta = byCode[c] || {};
+      var lastV = null, posDays = 0, totDays = 0;
+      for (var i = i0; i < nSh; i++) {
+        if (arr[i] !== null && arr[i] !== undefined) lastV = arr[i];
+        var dv = shDeltaAt(c, i);
+        if (dv !== null) { totDays++; if (dv > 1e-6) posDays++; }
+      }
+      var cum = (lastV !== null) ? shCumRange(c, i0, nSh - 1) : null;
+      var baseV = (lastV !== null && cum !== null) ? (lastV - cum) : null;
+      var pct = (baseV !== null && baseV !== 0 && cum !== null) ? (cum / baseV * 100) : null;
+      var posRatio = totDays ? (posDays / totDays * 100) : 0;
+      return '<tr><td style="text-align:left"><b style="color:' + (meta.color || '#333') + '">' + escHtml(meta.short) + '</b></td>'
+        + '<td data-v="' + (lastV != null ? lastV : -1) + '">' + (lastV != null ? lastV.toFixed(2) : '—') + '</td>'
+        + '<td data-v="' + (cum != null ? cum.toFixed(4) : 0) + '"><b>' + escHtml(fmtShShort(cum)) + '</b></td>'
+        + '<td data-v="' + (pct != null ? pct.toFixed(4) : 0) + '">' + (pct != null ? (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%' : '—') + '</td>'
+        + '<td data-v="' + posRatio.toFixed(2) + '">' + (totDays ? (posDays + ' / ' + totDays + ' 天（' + posRatio.toFixed(1) + '%）') : '—') + '</td></tr>';
+    }).join('');
+  }
+
+  function renderShDetail(resetCount){
+    if (resetCount) shDetState.shown = 30;
+    var sel = document.getElementById('sh-detail-code');
+    if (!sel || !document.getElementById('sh-detail-body')) return;
+    sel.value = shState.one;
+    var c = sel.value || shState.one;
+    shDetState.rendered = true;
+    var i0 = shWindowStartIdx();
+    var arr = shArr(c), rows = [];
+    for (var i = nSh - 1; i >= i0; i--) if (arr[i] !== null && arr[i] !== undefined) rows.push(i);
+    var shown = rows.slice(0, shDetState.shown);
+    document.getElementById('sh-detail-body').innerHTML = shown.map(function(i){
+      var v = arr[i], d = shDeltaAt(c, i), ds = shDates[i];
+      var pct = (d !== null && (v - d) !== 0) ? (d / (v - d) * 100) : null;
+      var pm = premByDate[c] ? premByDate[c][ds] : undefined;
+      return '<tr><td>' + ds + '</td><td data-v="' + v.toFixed(4) + '">' + v.toFixed(4) + '</td>'
+        + '<td data-v="' + (d != null ? d.toFixed(6) : 0) + '">' + fmtShShort(d) + '</td>'
+        + '<td data-v="' + (pct != null ? pct.toFixed(5) : 0) + '">' + (pct != null ? (pct >= 0 ? '+' : '') + pct.toFixed(3) + '%' : '—') + '</td>'
+        + '<td data-v="' + (pm !== undefined ? pm : -9999) + '">' + (pm !== undefined ? (pm >= 0 ? '+' : '') + pm.toFixed(2) + '%' : '—') + '</td></tr>';
+    }).join('');
+    document.getElementById('sh-detail-info').textContent = '当前图表时间范围内共 ' + rows.length + ' 个清算日，已显示 ' + Math.min(shown.length, rows.length) + ' 条';
+    document.getElementById('sh-more-btn').style.display = shown.length < rows.length ? '' : 'none';
+  }
+
+  function renderShAll(){
+    renderShChips();
+    renderShChart();
+    renderShStats();
+    if (shDetState.rendered) renderShDetail(true);
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('#sh-view-pills button'), function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('#sh-view-pills button'), function(o){ o.classList.remove('on'); });
+      b.classList.add('on');
+      shState.view = b.getAttribute('data-v');
+      renderShAll();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#sh-range-pills button'), function(b){
+    b.addEventListener('click', function(){
+      Array.prototype.forEach.call(document.querySelectorAll('#sh-range-pills button'), function(o){ o.classList.remove('on'); });
+      b.classList.add('on');
+      shState.range = b.getAttribute('data-r');
+      renderShAll();
+    });
+  });
+  if (document.getElementById('sh-detail-code')) {
+    var scd = document.getElementById('sh-detail-code');
+    if (shState.one) scd.value = shState.one;
+    scd.addEventListener('change', function(){
+      shState.one = scd.value;
+      if (shState.view === 'day') renderShAll(); else renderShDetail(true);
+    });
+    document.getElementById('sh-more-btn').addEventListener('click', function(){ shDetState.shown += 50; renderShDetail(false); });
+    var shDet = document.getElementById('sh-detail-details');
+    if (shDet) shDet.addEventListener('toggle', function(){ if (shDet.open && !shDetState.rendered) renderShDetail(true); });
+  }
+  if (nSh > 0) renderShAll();
 })();
 </script>
 """
 
 
 def build_script(fd):
-    data_json = json.dumps(fd, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    """构造精简的内嵌前端数据：剔除 HTML 已直出的字段、大数组按首个有效点截断、净值日期字典化。"""
+    listed = fd.get("listed") or []
+    hist = fd.get("history") or {}
+    hdates = hist.get("dates") or []
+    hseries = hist.get("series") or {}
+
+    # 收集所有非空 nd（净值日期）去重表
+    ndset = set()
+    for s in hseries.values():
+        for d in (s.get("nd") or []):
+            if d:
+                ndset.add(d)
+    ndates = sorted(ndset)
+    nd_idx = {d: i for i, d in enumerate(ndates)}
+
+    h_out = {}
+    for x in listed:
+        c = x["code"]
+        s = hseries.get(c) or {}
+        ca = s.get("c") or []
+        s0 = 0
+        for i in range(min(len(hdates), len(ca))):
+            if ca[i] is not None:
+                s0 = i
+                break
+        nda = s.get("nd") or []
+
+        def sl(key):
+            arr = s.get(key) or []
+            out = []
+            for i in range(s0, len(hdates)):
+                v = arr[i] if i < len(arr) else None
+                if isinstance(v, float):
+                    out.append(round(v, 4) if key == "n" else round(v, 4))
+                else:
+                    out.append(v)
+            return out
+
+        ni = []
+        for i in range(s0, len(hdates)):
+            d = nda[i] if i < len(nda) else None
+            ni.append(nd_idx.get(d, -1) if d else -1)
+        h_out[c] = {"s0": s0, "c": sl("c"), "n": sl("n"), "a": sl("a"), "b": sl("b"), "ni": ni}
+
+    halts = []
+    seen_h = set()
+    for x in listed:
+        for a in (x.get("risk_ann") or []):
+            if a.get("kind") != "halt":
+                continue
+            key = (a.get("date"), x["code"], a.get("id"))
+            if key in seen_h:
+                continue
+            seen_h.add(key)
+            halts.append({"d": a.get("date"), "c": x["code"], "t": a.get("title") or "", "u": a.get("url") or ""})
+    halts.sort(key=lambda z: z["d"] or "", reverse=True)
+
+    sh = fd.get("shares") or {}
+    compact = {
+        "listed": [{"code": x["code"], "short": x.get("short") or x["code"], "color": x.get("color") or "#2563eb"} for x in listed],
+        "halts": halts,
+        "history": {"dates": hdates, "ndates": ndates, "series": h_out},
+        "shares": {"dates": sh.get("dates") or [], "s": sh.get("s") or {}},
+    }
+    data_json = json.dumps(compact, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     return PANEL_JS.replace("__DATA_JSON__", data_json)

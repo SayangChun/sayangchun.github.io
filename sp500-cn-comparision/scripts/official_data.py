@@ -24,12 +24,14 @@ import bisect
 import hashlib
 import io
 import json
+import math
 import os
 import random
 import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date, datetime, timedelta, timezone
@@ -526,11 +528,12 @@ def extract_pdf(url, max_pages=3, need_tables=False):
     except ImportError:
         pdfplumber = None
     if pdfplumber is None:
-        return {"text": "", "tables": [], "no_pdf_lib": True, "tables_done": need_tables}
+        return {"text": "", "tables": [], "no_pdf_lib": True, "ok": False, "tables_done": need_tables}
     raw = http_get(url, referer="https://data.eastmoney.com/", timeout=20, retries=2, binary=True)
-    if not raw.startswith(b"%PDF"):
-        return {"text": "", "tables": [], "tables_done": need_tables}
+    if not isinstance(raw, (bytes, bytearray)) or not raw.startswith(b"%PDF"):
+        return {"text": "", "tables": [], "ok": False, "tables_done": need_tables}
     texts, tables = [], []
+    ok = True
     try:
         with pdfplumber.open(io.BytesIO(raw)) as pdf:
             for p in pdf.pages[:max_pages]:
@@ -541,19 +544,27 @@ def extract_pdf(url, max_pages=3, need_tables=False):
                         if any(any(r) for r in clean):
                             tables.append(clean)
     except Exception as e:
+        ok = False
         texts.append("PDF_PARSE_ERR " + str(e))
     text = re.sub(r"[ \t]+", " ", "\n".join(texts))
-    return {"text": text, "tables": tables, "tables_done": need_tables}
+    return {"text": text, "tables": tables, "ok": ok and bool(text.strip()), "tables_done": need_tables}
 
 
 def cached_pdf(aid, need_tables=False):
-    if aid in CACHE and (not need_tables or CACHE[aid].get("tables_done")):
-        return CACHE[aid]
+    c = CACHE.get(aid)
+    # 缓存中已有非空正文的条目才可直接复用；历史遗留或缺库产生的空文本占位一律视为未缓存，允许重提
+    c_valid = bool(c) and bool((c.get("text") or "").strip())
+    if c_valid and (not need_tables or c.get("tables_done")):
+        return c
     if time_budget_exceeded():
-        # 超出软时间预算：只用已有缓存，不再下载新 PDF
-        return CACHE.get(aid, {"text": "", "tables": []})
-    CACHE[aid] = extract_pdf(ann_url(aid), max_pages=3 if not need_tables else 5, need_tables=need_tables)
-    return CACHE[aid]
+        # 超出软时间预算：只用已有非空缓存，不再下载新 PDF
+        return c if c_valid else {"text": "", "tables": [], "ok": False}
+    res = extract_pdf(ann_url(aid), max_pages=3 if not need_tables else 5, need_tables=need_tables)
+    if (res.get("text") or "").strip():
+        CACHE[aid] = res
+        return res
+    # 失败/空结果绝不写入 CACHE，避免随 official_ann_cache.json 持久化后卡死后续 CI 重试
+    return c if c_valid else res
 
 
 def fetch_jjgg(code, pages=1, page_size=100):
@@ -579,21 +590,32 @@ def fetch_jjgg(code, pages=1, page_size=100):
 
 
 def parse_halt_window(pdf_text, default_year):
-    """从停复牌公告文本提取停牌起止时间（如 2026-12-25 09:30–10:30）。"""
-    t = re.sub(r"\s+", "", pdf_text)
+    """从停复牌公告文本提取停牌起止时间；文本为空或未提及停牌时返回 (None, None, None)，不杜撰默认时间。"""
+    t = re.sub(r"\s+", "", pdf_text or "")
+    if not t or "停牌" not in t:
+        return None, None, None
     dates = re.findall(r"(20\d{2})年(\d{1,2})月(\d{1,2})日", t)
     h_date = None
     if dates:
         h_date = "%04d-%02d-%02d" % (int(dates[0][0]), int(dates[0][1]), int(dates[0][2]))
-    start_hm, end_hm = "09:30", None
+    start_hm, end_hm = None, None
     m = re.search(r"开市起至当日(\d{1,2})[：:](\d{2})停牌.*?(\d{1,2})[：:](\d{2})(?:起)?复牌", t)
     if m:
+        start_hm = "09:30"
         end_hm = "%02d:%s" % (int(m.group(3)), m.group(4))
     else:
         # 兼容「自当日10:30起复牌」「2026年12月25日10:30起复牌」「10:30复牌」等写法
         m2 = re.search(r"开市起停牌.{0,70}?(\d{1,2})[：:](\d{2})(?:起)?复牌", t)
         if m2:
+            start_hm = "09:30"
             end_hm = "%02d:%s" % (int(m2.group(1)), m2.group(2))
+        else:
+            m3 = re.search(r"开市起至当日(\d{1,2})[：:](\d{2})停牌", t)
+            if m3:
+                start_hm = "09:30"
+            m4 = re.search(r"(\d{1,2})[：:](\d{2})(?:起)?复牌", t)
+            if m4:
+                end_hm = "%02d:%s" % (int(m4.group(1)), m4.group(2))
     if not h_date and default_year:
         h_date = default_year
     return h_date, start_hm, end_hm
@@ -688,6 +710,244 @@ def title_applies_to_share(title, share):
 
 
 # ---------------------------------------------------------------- 主流程
+# ---------------------------------------------------------------- 场内份额（每日清算后份额）抓取
+# 口径说明：
+# - 场内份额 = 交易所每日清算后披露的基金份额（A股收盘后晚间清算，通常最新可得为上一交易日 T-1）。
+# - 深市 ETF 直接用深交所官方「基金规模」接口（scsj_fund_jjgm，jjlb=ETF）；
+# - 深市 LOF 161125 用深交所官方 jjlb=LOF：该口径为「场内上市份额」（不含场外份额，已与行情系统场内股本核对一致），
+#   因此 LOF 的「场内新增份额」不会被场外份额变动污染。
+# - 沪市 ETF（513500/513650）历史序列用东财 RPT_ETF_SCALE_CHANGE（NEWTYPE=1 日度），
+#   并严格截断到上交所官方最新清算日期（sse_latest）以内，再以最近几个交易日的上交所官方
+#   「ETF 规模 TOT_VOL」逐日覆盖核对，杜绝混入盘中未清算行。
+
+SZSE_SCALE_REF = {
+    "ETF": "https://www.szse.cn/market/fund/volume/etf/index.html",
+    "LOF": "https://www.szse.cn/market/fund/volume/lof/index.html",
+}
+
+
+def _sse_etf_scale_by_date(stat_date=""):
+    url = ("https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L"
+           "&isPagination=true&pageHelp.pageSize=1000&pageHelp.pageNo=1&pageHelp.beginPage=1"
+           "&pageHelp.cacheSize=1&pageHelp.endPage=1&STAT_DATE=" + stat_date)
+    j = get_json(url, referer="https://www.sse.com.cn/market/funddata/volume/etf/", timeout=15, retries=2)
+    rows = (j or {}).get("result") or []
+    out = {}
+    sd = stat_date
+    for r in rows:
+        sc = r.get("SEC_CODE")
+        try:
+            v = float(str(r.get("TOT_VOL") or "0").replace(",", "")) / 10000.0  # 万份 -> 亿份
+        except Exception:
+            continue
+        sd = r.get("STAT_DATE") or stat_date
+        if sc and v > 0 and sd:
+            out.setdefault(sc, {})[sd] = round(v, 6)
+    return out, (sd if rows else (stat_date or None))
+
+
+def _em_etf_daily_shares(secucode):
+    filt = urllib.parse.quote('(SECUCODE="%s")(NEWTYPE="1")' % secucode)
+    url = ("https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_ETF_SCALE_CHANGE"
+           "&columns=SECUCODE,TRADE_DATE,SHAREEND&filter=%s&pageNumber=1&pageSize=1000"
+           "&sortColumns=TRADE_DATE&sortTypes=-1&source=WEB&client=WEB" % filt)
+    j = get_json(url, referer="https://data.eastmoney.com/", timeout=20, retries=2)
+    rows = (((j or {}).get("result") or {}).get("data")) or []
+    out = {}
+    for r in rows:
+        d = (r.get("TRADE_DATE") or "")[:10]
+        v = r.get("SHAREEND")
+        if d and isinstance(v, (int, float)) and v > 0:
+            out[d] = round(float(v), 6)
+    return out
+
+
+def _fetch_szse_window(code, jjlb, ws, we):
+    ref = SZSE_SCALE_REF.get(jjlb, SZSE_SCALE_REF["ETF"])
+    base = ("https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=scsj_fund_jjgm"
+            "&jjlb=%s&txtDm=%s&txtStart=%s&txtEnd=%s" % (jjlb, code, ws, we))
+    j1 = get_json(base + "&PAGENO=1", referer=ref, timeout=15, retries=2)
+    if not j1 or not isinstance(j1, list) or not j1:
+        return []
+    try:
+        rc = int(j1[0].get("metadata", {}).get("recordcount") or len(j1[0].get("data") or []))
+    except Exception:
+        rc = len(j1[0].get("data") or [])
+    rows = list(j1[0].get("data") or [])
+    pages = min(max(1, math.ceil(rc / 20.0)), 6)
+    for p in range(2, pages + 1):
+        jp = get_json(base + "&PAGENO=%d" % p, referer=ref, timeout=15, retries=2)
+        if jp and isinstance(jp, list) and jp and jp[0].get("data"):
+            rows.extend(jp[0]["data"])
+    out = []
+    for r in rows:
+        d = r.get("size_date")
+        raw = (r.get("current_size") or "").replace(",", "").strip()
+        try:
+            v = float(raw) / 10000.0  # 万份 -> 亿份
+        except Exception:
+            continue
+        if d and v > 0:
+            out.append((d, round(v, 6)))
+    return out
+
+
+def _date_windows(start_iso, end_iso, step_days=88):
+    s0 = datetime.strptime(start_iso, "%Y-%m-%d").date()
+    e0 = datetime.strptime(end_iso, "%Y-%m-%d").date()
+    wins = []
+    cur = s0
+    while cur <= e0:
+        wend = min(e0, cur + timedelta(days=step_days))
+        wins.append((cur.isoformat(), wend.isoformat()))
+        cur = wend + timedelta(days=1)
+    return wins
+
+
+def fetch_share_history(prev_shares, today_str, hist_dates, warnings):
+    prev_s = ((prev_shares or {}).get("s")) or {}
+    prev_dates = (prev_shares or {}).get("dates") or []
+
+    def prev_map_for(code):
+        arr = prev_s.get(code) or []
+        return {prev_dates[i]: float(arr[i]) for i in range(min(len(prev_dates), len(arr)))
+                if arr[i] is not None and isinstance(arr[i], (int, float))}
+
+    result_maps = {}
+    sh_codes = ["513500", "513650"]
+    sh_today = {}
+    with ThreadPoolExecutor(max_workers=3) as ex:
+        futs = {ex.submit(_em_etf_daily_shares, c + ".SH"): ("em", c) for c in sh_codes}
+        futs[ex.submit(_sse_etf_scale_by_date, "")] = ("sse_latest", None)
+        for f in as_completed(futs):
+            kind, c = futs[f]
+            try:
+                val = f.result()
+            except Exception:
+                val = {} if kind == "em" else ({}, None)
+            if kind == "em":
+                sh_today[c] = val
+            else:
+                sse_latest_map, sse_latest = val
+
+    # 校验上交所最新清算日期合理性（应在近 10 个自然日内）
+    if not sse_latest or sse_latest > today_str:
+        sse_latest = None
+    else:
+        try:
+            d_ssel = datetime.strptime(sse_latest, "%Y-%m-%d").date()
+            d_td = datetime.strptime(today_str, "%Y-%m-%d").date()
+            if (d_td - d_ssel).days > 10:
+                sse_latest = None
+        except Exception:
+            sse_latest = None
+
+    # 取 <= sse_latest 的最近 4 个 A股交易日做上交所官方逐日覆盖与交叉核对
+    sse_official_map = {}
+    if sse_latest:
+        check_dates = [d for d in hist_dates if d <= sse_latest][-4:]
+        if sse_latest not in check_dates:
+            check_dates.append(sse_latest)
+            check_dates = sorted(set(check_dates))[-4:]
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            futs = {ex.submit(_sse_etf_scale_by_date, d): d for d in check_dates}
+            for f in as_completed(futs):
+                try:
+                    mp, _ = f.result()
+                    # mp 结构为 {code: {date: val}}，必须按 code 内层合并，不能整只覆盖
+                    for sc, dm in (mp or {}).items():
+                        sse_official_map.setdefault(sc, {}).update(dm)
+                except Exception:
+                    pass
+
+    for c in sh_codes:
+        fresh_em = sh_today.get(c) or {}
+        # 始终以历史缓存为底、本轮东财增量覆盖，避免东财偶发只回近段时丢掉缓存
+        m = dict(prev_map_for(c))
+        m.update(fresh_em)
+        if len(fresh_em) < 300:
+            warnings.append("%s 东财日度份额本次返回偏少（%d 天），已用历史缓存与上交所官方规模补齐" % (c, len(fresh_em)))
+        matched = total = 0
+        sse_m = sse_official_map.get(c) or {}
+        for d in sorted(sse_m):
+            v = sse_m[d]
+            total += 1
+            em_v = m.get(d)
+            if em_v is not None and abs(em_v - v) <= 0.0002:
+                matched += 1
+            m[d] = v  # 官方交易所值覆盖最近日期
+        if sse_latest:
+            # 严格只保留已清算的官方日期（剔除东财当日盘中未清算行）
+            m = {d: v for d, v in m.items() if d <= sse_latest}
+        else:
+            m = {d: v for d, v in m.items() if d < today_str}
+        result_maps[c] = m
+        if len(m) < 200:
+            warnings.append("%s 场内份额有效日期偏少（%d 天），请留意后续定时更新回补" % (c, len(m)))
+        log("场内份额 %s：%d 天（至 %s），上交所近端核对 %d/%d 一致" % (
+            c, len(m), max(m) if m else None, matched, total))
+
+    # 深市：纯深交所官方基金规模接口（ETF 全部份额即场内份额；LOF 为纯场内份额）
+    end_d = datetime.strptime(today_str, "%Y-%m-%d").date()
+    # 以第 800 个 A 股交易日为锚：缓存最早日期晚于该日才需要深回填，否则只做近 170 天增量
+    need_start = (hist_dates[-800] if len(hist_dates) >= 800
+                  else (end_d - timedelta(days=1260)).isoformat())
+    deep_days = max(1260, (end_d - datetime.strptime(need_start, "%Y-%m-%d").date()).days + 20)
+    sz_tasks = []
+    for c, kind in [("159655", "ETF"), ("159612", "ETF"), ("161125", "LOF")]:
+        pm = prev_map_for(c)
+        need_deep = (not pm) or (min(pm) > need_start)
+        days_back = deep_days if need_deep else 170
+        start_d = end_d - timedelta(days=days_back)
+        wins = _date_windows(start_d.isoformat(), end_d.isoformat(), step_days=88)
+        for ws, we in wins:
+            sz_tasks.append((c, kind, ws, we, len(pm)))
+
+    fetched_sz = {c: {} for c in ["159655", "159612", "161125"]}
+    with ThreadPoolExecutor(max_workers=6) as ex:
+        futs = [ex.submit(_fetch_szse_window, c, kind, ws, we) for c, kind, ws, we, _ in sz_tasks]
+        for (c, kind, ws, we, _), f in zip(sz_tasks, futs):
+            try:
+                for d, v in f.result():
+                    fetched_sz[c][d] = v
+            except Exception:
+                pass
+
+    for c in ["159655", "159612", "161125"]:
+        m = prev_map_for(c)
+        m.update(fetched_sz[c])
+        if len(fetched_sz[c]) == 0 and m:
+            warnings.append("%s 深交所场内份额本轮未刷新，沿用上次缓存（最新 %s）" % (c, max(m)))
+        # 排除任何异常晚于今天且未经官方确认的日期（官方接口一般只到 T-1）
+        m = {d: v for d, v in m.items() if d <= today_str}
+        result_maps[c] = m
+        log("场内份额 %s（深交所官方）：%d 天（至 %s）" % (c, len(m), max(m) if m else None))
+
+    # 汇总为紧凑平行数组（仅保留最近 ~3.2 年，约 780 个交易日）
+    all_dates_set = set()
+    for m in result_maps.values():
+        all_dates_set.update(m.keys())
+    all_dates = sorted(all_dates_set)[-800:]
+    s_out = {}
+    for x in LISTED:
+        c = x["code"]
+        m = result_maps.get(c) or {}
+        arr = []
+        for d in all_dates:
+            v = m.get(d)
+            arr.append(round(v, 6) if isinstance(v, (int, float)) else None)
+        s_out[c] = arr
+
+    asof_vals = [max(m.keys()) for m in result_maps.values() if m]
+    return {
+        "unit": "亿份",
+        "dates": all_dates,
+        "s": s_out,
+        "asof": max(asof_vals) if asof_vals else None,
+        "sse_latest": sse_latest,
+    }
+
+
 def main():
     load_cache()
     now_bjt = datetime.now(BJT)
@@ -784,16 +1044,20 @@ def main():
                     ev["halt_date"] = a["date"]
                     if a["date"] == today_str_bjt:
                         pdf = cached_pdf(a["id"])
-                        hd, hs, he = parse_halt_window(pdf.get("text") or "", a["date"])
-                        compact = re.sub(r"\s+", "", pdf.get("text") or "")
-                        mbody = re.search(r"(?:将于|于)(20\d{2})年(\d{1,2})月(\d{1,2})日[^。]{0,25}停牌", compact)
-                        if mbody:
-                            hd = "%s-%02d-%02d" % (mbody.group(1), int(mbody.group(2)), int(mbody.group(3)))
-                        if hd != today_str_bjt:
-                            # 若正文里停牌日期不是今天，则不计入今日停复牌（但保留公告本身）
-                            ev["halt_date"] = hd
-                        else:
-                            ev.update({"halt_date": hd, "halt_start": hs, "halt_end": he})
+                        ptxt = pdf.get("text") or ""
+                        if ptxt.strip():
+                            hd, hs, he = parse_halt_window(ptxt, a["date"])
+                            compact = re.sub(r"\s+", "", ptxt)
+                            mbody = re.search(r"(?:将于|于)(20\d{2})年(\d{1,2})月(\d{1,2})日[^。]{0,25}停牌", compact)
+                            if mbody:
+                                hd = "%s-%02d-%02d" % (mbody.group(1), int(mbody.group(2)), int(mbody.group(3)))
+                            if hd and hd != today_str_bjt:
+                                # 若正文里停牌日期不是今天，则不计入今日停复牌（但保留公告本身）
+                                ev["halt_date"] = hd
+                            elif hd == today_str_bjt and (hs or he):
+                                ev.update({"halt_date": hd, "halt_start": hs, "halt_end": he, "halt_verified": True})
+                            else:
+                                ev["halt_unverified"] = True
                 evs.append(ev)
         evs.sort(key=lambda x: (x["date"], x["id"]), reverse=True)
         halt_ann_by_listed[c] = evs
@@ -1057,6 +1321,7 @@ def main():
             "quote_time": quote_time, "quote_chg_pct": (q.get("chg_pct") if q.get("chg_pct") is not None else prev_r.get("quote_chg_pct")),
             "amount_wan": q.get("amount_wan"), "market_phase": mphase,
             "today_halts": [{"start": h.get("halt_start"), "end": h.get("halt_end"),
+                             "verified": bool(h.get("halt_verified")) and not h.get("halt_unverified"),
                              "title": h["title"], "url": h["url"], "date": h["date"]} for h in today_halts],
             "risk_count_recent": sum(1 for e in halt_ann_by_listed.get(c, [])[:40] if e["kind"] == "warn"),
             "risk_ann": halt_ann_by_listed.get(c, [])[:120],
@@ -1128,9 +1393,18 @@ def main():
         mgmt = f10.get("mgmt_fee")
         cust = f10.get("cust_fee")
         svc = f10.get("service_fee")
+        # 销售服务费推广期（031837：2026-12-07 至 2026-12-31）到期后自动回到合同标准费率，避免定时任务永久展示过期优惠
+        promo_active = True
+        if sh.get("promo_fee_rate") is not None and c == "031837":
+            promo_active = today_str <= "2026-12-31"
+        svc_eff = sh["promo_fee_rate"] if (sh.get("promo_fee_rate") is not None and promo_active) else (svc if svc is not None else 0.0)
+        fee_note_eff = sh.get("fee_note")
+        if not promo_active and c == "031837":
+            fee_note_eff = ("标准销售服务费 0.20%（2026-12-07 至 2026-12-31 的 0% 推广期已于 2026-12-31 结束，"
+                            "现按 F10 标准费率列示；若基金公司发布延期公告，请以行内「新规提醒」链接复核）")
         fee_total_shown = None
         if mgmt is not None and cust is not None:
-            fee_total_shown = round(mgmt + cust + (sh.get("promo_fee_rate") if sh.get("promo_fee_rate") is not None else (svc or 0)), 2)
+            fee_total_shown = round(mgmt + cust + svc_eff, 2)
 
         # 成立以来收益（累计净值）
         ret_inc = None
@@ -1165,8 +1439,9 @@ def main():
             "sgzt": sgzt, "shzt": shzt,
             "ret_1m": window_return(acc, 30), "ret_1y": window_return(acc, 365), "ret_inc": ret_inc,
             **f10,
-            "service_fee_std": (0.20 if sh["code"] == "031837" else (svc if svc is not None else 0.0)),
-            "service_fee_now": (0.0 if sh["code"] == "031837" else (svc if svc is not None else 0.0)),
+            "service_fee_std": (0.20 if c == "031837" else (svc if svc is not None else 0.0)),
+            "service_fee_now": svc_eff,
+            "fee_note": fee_note_eff,
             "holiday_sources": holiday_sources,
             "fee_now_total": fee_total_shown,
             "today_holiday_note": today_holiday_note,
@@ -1242,6 +1517,20 @@ def main():
             else:
                 history["series"][c] = {"c": ca, "n": na, "a": aa, "b": ba, "nd": nda}
 
+    # 场内份额（交易所每日清算后口径），带缓存与回退保护
+    try:
+        shares = fetch_share_history((prev or {}).get("shares"), today_str, closed_dates, warnings)
+        # 若本轮份额日期数异常少于上次，回退上次完整份额缓存
+        prev_sh = (prev or {}).get("shares") or {}
+        if prev_sh.get("dates") and len(shares.get("dates") or []) < int(len(prev_sh["dates"]) * 0.85):
+            warnings.append("场内份额日期数异常缩水（%d → %d），已回退上次份额快照" % (
+                len(prev_sh["dates"]), len(shares.get("dates") or [])))
+            shares = prev_sh
+    except Exception as e:
+        log("场内份额抓取异常：%s" % e)
+        shares = (prev or {}).get("shares") or {"unit": "亿份", "dates": [], "s": {}, "asof": None}
+        warnings.append("场内份额抓取异常（%s），沿用上次份额快照" % str(e)[:80])
+
     payload_core = {
         "nav_asof": max([x["nav_date"] for x in listed_out if x["nav_date"]] or [None]),
         "today": today_str,
@@ -1253,7 +1542,7 @@ def main():
         "fx": {**fx_rt, "nav_date_close": (fx_daily.get(listed_out[0]["nav_date"]) if listed_out and listed_out[0]["nav_date"] else None)},
         "es_futures": es,
         "a_share_phase": a_share_phase(now_bjt),
-        "listed": listed_out, "otc": otc_out, "history": history,
+        "listed": listed_out, "otc": otc_out, "history": history, "shares": shares,
         "cross_check": cross_check, "err_examples": err_examples,
         "new_rule_notices_count": len(new_rule_notices_all),
         "warnings": warnings[:20],
