@@ -74,6 +74,8 @@ jobs:
           for x in d["otc"]:
               assert x.get("nav") is not None, f"missing nav for {x['code']}"
               assert x.get("mgmt_fee") is not None, f"missing mgmt_fee for {x['code']}"
+              assert x.get("service_fee_std") is not None and x.get("service_fee_now") is not None, f"missing service fee for {x['code']}"
+              assert x.get("fee_ann_url") and x.get("fee_note"), f"missing fee source/note for {x['code']}"
           max_lcd = max(x["last_close_date"] for x in d["listed"])
           dates = d["history"]["dates"]
           for code, s in d["history"]["series"].items():
@@ -86,7 +88,7 @@ jobs:
           assert set(sh.get("s") or {}) == {"513500", "513650", "159655", "159612", "161125"}, "shares codes mismatch"
           h = open("sp500-cn-comparision/index.html", encoding="utf-8").read()
           assert "window.__FUND_DATA__" in h and "lv-chart" in h and "sh-chart" in h
-          assert "场内新增份额" in h
+          assert "场内新增份额" in h and "2027-01-01 费率调整逐只对照" in h
           assert "__LIVE_PANEL__" not in h and "__LISTED_ROWS__" not in h
           assert "__SHARE_PANEL__" not in h and "__PREM_PANEL__" not in h and "__LEGACY_METH__" not in h
           print("OK: nav_asof =", d["nav_asof"], "generated_at =", d["generated_at"], "warnings =", len(d.get("warnings") or []))

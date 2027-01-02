@@ -369,8 +369,23 @@ def build_main_panel(fd):
             sub_state = "<span class='chip lv-ok'>一级可申购</span>"
 
         mg, cu = x.get("mgmt_fee"), x.get("cust_fee")
-        fee_tot = round(mg + cu, 2) if (mg is not None and cu is not None) else None
+        fee_tot = x.get("fee_now_total") if x.get("fee_now_total") is not None else (round(mg + cu, 2) if (mg is not None and cu is not None) else None)
         fee_s = ("%.2f%%" % fee_tot) if fee_tot is not None else "—"
+        fee_title = "\n".join(t for t in [
+            "合同年费：管理费 %.2f%% + 托管费 %.2f%%（场内份额不收销售服务费）" % (mg, cu) if (mg is not None and cu is not None) else "",
+            ("【2027-01-01 费率核对】" + x["fee_note"]) if x.get("fee_note") else "",
+            ("【一级申赎费用】" + x["sub_fee_text"]) if x.get("sub_fee_text") else "",
+            ("【赎回/卖出费用】" + x["red_fee_text"]) if x.get("red_fee_text") else "",
+            ("费率依据（%s）：%s" % (x.get("fee_ann_label") or "文件", x.get("fee_eff_date") or "2027-01-01")) if x.get("fee_ann_url") else "",
+        ] if t)
+        l_fee_extra = ""
+        if x.get("kind") == "LOF" and x.get("fee_ann_url"):
+            l_fee_extra += ('<div class="lv-subline"><a href="%s" target="_blank" rel="noopener" '
+                            'title="%s">场内申赎费率新规 ↗</a></div>') % (esc(x["fee_ann_url"]), esc(fee_title))
+        lfn = x.get("fee_new_notices") or []
+        if lfn:
+            l_fee_extra += (' <a href="%s" target="_blank" rel="noopener" style="color:#c0392b;font-size:11.5px" '
+                            'title="%s">费率提醒</a>') % (esc(lfn[0]["url"]), esc("\n".join(n["title"] for n in lfn)))
 
         qc = x.get("quote_chg_pct")
         qc_s = ("%.2f%%" % qc if qc < 0 else "+%.2f%%" % qc) if qc is not None else "—"
@@ -392,8 +407,8 @@ def build_main_panel(fd):
             '<td data-v="%s">%s<div class="lv-subline">昨收对齐（%s）</div></td>'
             '<td data-v="%s">%s<div class="lv-subline">FSRQ %s</div></td>'
             '<td data-v="%s">%s</td>'
-            '<td data-v="%s">%s<div class="lv-subline">%s</div></td>'
-            '<td style="text-align:left">%s %s</td>'
+            '<td data-v="%s" title="%s">%s<div class="lv-subline">%s</div></td>'
+            '<td style="text-align:left">%s %s%s</td>'
             "</tr>" % (
                 esc(x["short"]), esc(x["code"]),
                 x.get("price") or 0, price_s, qc_cls, qc_s, esc(x.get("market_phase") or ""),
@@ -403,19 +418,41 @@ def build_main_panel(fd):
                 esc(x.get("last_close_date") or ""),
                 x.get("nav") or 0, ("%.4f" % x["nav"]) if x.get("nav") is not None else "—", esc(md_short(x.get("nav_date"))),
                 (sh or {}).get("last_v") or 0, sh_cell,
-                fee_tot or 0, fee_s, ("管 %.2f 托 %.2f" % (mg, cu)) if (mg is not None and cu is not None) else "",
-                sub_state, dyn_html))
+                fee_tot or 0, esc(fee_title), fee_s, ("管 %.2f 托 %.2f" % (mg, cu)) if (mg is not None and cu is not None) else "",
+                sub_state, dyn_html, l_fee_extra))
 
-    # 场外精简表（7 列，单行不换行）
-    orows = []
-    for x in sorted(otc, key=lambda z: (0 if (z.get("limit_num") or 0) > 0 else 1,
-                                        -(z.get("limit_num") or 0), z.get("family") or "", z.get("share") or "")):
+    # 场外精简表（7 列；费率与赎回列带详细悬停，另配下方 6 列折叠明细表供触屏/展开查看）
+    otc_sorted = sorted(otc, key=lambda z: (0 if (z.get("limit_num") or 0) > 0 else 1,
+                                            -(z.get("limit_num") or 0), z.get("family") or "", z.get("share") or ""))
+    orows, fd_rows = [], []
+    for x in otc_sorted:
         mg, cu = x.get("mgmt_fee"), x.get("cust_fee")
-        s_now = x.get("service_fee_now") if x.get("service_fee_now") is not None else 0.0
-        tot_now = round(mg + cu + s_now, 2) if (mg is not None and cu is not None) else None
-        fee_line2 = "管 %s%% + 托 %s%% + 销 %.2f%%" % (
-            ("%.2f" % mg) if mg is not None else "—", ("%.2f" % cu) if cu is not None else "—", s_now)
-        fee_title = (x.get("fee_note") or "") or "合同名义年费；联接基金投自家目标 ETF 部分豁免本层管托费"
+        s_std = x.get("service_fee_std") if x.get("service_fee_std") is not None else (x.get("service_fee") or 0.0)
+        s_now = x.get("service_fee_now") if x.get("service_fee_now") is not None else s_std
+        promo = abs(s_now - s_std) > 1e-9
+        tot_now = x.get("fee_now_total")
+        if tot_now is None and mg is not None and cu is not None:
+            tot_now = round(mg + cu + s_now, 4)
+        std_tot = x.get("fee_std_total")
+        if std_tot is None and mg is not None and cu is not None:
+            std_tot = round(mg + cu + s_std, 4)
+        mg_txt = ("%.2f" % mg) if mg is not None else "—"
+        cu_txt = ("%.2f" % cu) if cu is not None else "—"
+        fee_lines = [
+            "当前执行管托销：管 %s%% + 托 %s%% + 销 %.2f%%%s = %s%%" % (
+                mg_txt, cu_txt, s_now, "（优惠后）" if promo else "", ("%.2f" % tot_now) if tot_now is not None else "—"),
+        ]
+        if promo:
+            fee_lines.append("合同名义管托销合计 %.2f%%（合同销售服务费档 %.2f%%）；主表带 * 为优惠执行价" % (std_tot or 0, s_std))
+        fee_lines += [
+            "【费率变动】" + (x.get("fee_note") or "合同名义年费；联接基金投自家目标 ETF 部分豁免本层管托费"),
+            "【申购费】" + (x.get("sub_fee_text") or "—"),
+            "【个人赎回费】" + (x.get("red_fee_text") or "—"),
+            "【返还与豁免】" + (x.get("rebate_text") or "—"),
+            "费率文件（自 %s 起生效，核对日 %s）：点「费率 ↗」查看" % (x.get("fee_eff_date") or "2027-01-01", x.get("fee_checked_date") or "2027-01-02"),
+        ]
+        fee_title = "\n".join(fee_lines)
+        sub_fee_s = ("%.2f%%" % tot_now) if tot_now is not None else "—"
 
         rule_title = "%s｜%s（自 %s 起，以基金公司最新公告为准）" % (
             x.get("rule_status") or "", x.get("rule_detail") or "", x.get("eff_date") or "")
@@ -432,18 +469,22 @@ def build_main_panel(fd):
 
         sip_s = _sip_short(x.get("sip_rule"))
         sip_title = esc(x.get("sip_rule") or "—")
+        rd_title_base = "个人赎回费率（2027-01-01 起规则）：" + (x.get("red_fee_text") or "—")
         if x.get("today_holiday_note"):
             if "暂停赎回" in x.get("today_holiday_note"):
-                rd_cell = '<span class="chip lv-limit" title="%s">休市暂停赎回</span>' % esc(x["today_holiday_note"])
+                rd_cell = '<span class="chip lv-limit" title="%s">休市暂停赎回</span>' % esc(rd_title_base + "\n" + x["today_holiday_note"])
             else:
-                rd_cell = '<span title="%s">可赎回</span>' % esc(x["today_holiday_note"])
+                rd_cell = '<span title="%s">可赎回</span>' % esc(rd_title_base + "\n" + x["today_holiday_note"])
         else:
-            rd_cell = '<span title="%s">%s</span>' % (esc(x.get("shzt") or "开放赎回"),
+            rd_cell = '<span title="%s">%s</span>' % (esc(rd_title_base + "\n今日接口状态：" + (x.get("shzt") or "开放赎回")),
                      "可赎回" if "开放" in (x.get("shzt") or "开放赎回") else esc(x.get("shzt")))
 
         newn = x.get("new_rule_notices") or []
         new_html = (' <a href="%s" target="_blank" rel="noopener" style="color:#c0392b;font-size:11.5px" title="%s">新规提醒</a>'
-                    % (esc(newn[0]["url"]), esc(newn[0]["title"]))) if newn else ""
+                    % (esc(newn[0]["url"]), esc("\n".join(n["title"] for n in newn)))) if newn else ""
+        fee_url = x.get("fee_ann_url") or x["ann_url"]
+        fee_link_title = "费率依据（%s，自 %s 起生效）：%s" % (
+            x.get("fee_ann_label") or "文件", x.get("fee_eff_date") or "2027-01-01", x.get("fee_note") or "")
         search_txt = (x["short"] + " " + x["code"] + " " + (x.get("full_hint") or "") + " " + (x.get("family") or "")).lower()
         orows.append(
             '<tr data-share="%s" data-status="%s" data-family="%s" data-text="%s">' % (
@@ -451,13 +492,32 @@ def build_main_panel(fd):
             + '<td class="name"><b>%s</b><span class="lv-code-inline">%s</span></td>' % (esc(x["short"]), esc(x["code"]))
             + '<td data-v="%.4f">%s<div class="lv-subline">%s</div></td>' % (
                 x.get("nav") or 0, ("%.4f" % x["nav"]) if x.get("nav") is not None else "—", esc(md_short(x.get("nav_date"))))
-            + '<td data-v="%.2f" title="%s · %s">%s</td>' % (
-                tot_now or 0, esc(fee_title), esc(fee_line2), ("%.2f%%" % tot_now) if tot_now is not None else "—")
+            + '<td data-v="%.2f" title="%s">%s<div class="lv-subline">销 %.2f%%%s</div></td>' % (
+                tot_now or 0, esc(fee_title), sub_fee_s, s_now, "*" if promo else "")
             + '<td data-v="%d">%s%s</td>' % (x.get("limit_num") or 0, sub_chip, hol_buy_tag)
             + '<td title="%s" style="color:%s">%s</td>' % (sip_title, "#6b7280" if sip_s in ("暂停定投", "不支持") else "#1a1d21", esc(sip_s))
             + "<td>%s</td>" % rd_cell
-            + '<td><a href="%s" target="_blank" rel="noopener">公告 ↗</a>%s</td>' % (esc(x["ann_url"]), new_html)
+            + '<td style="text-align:left"><a href="%s" target="_blank" rel="noopener" title="%s">公告 ↗</a> <a href="%s" target="_blank" rel="noopener" title="%s">费率 ↗</a>%s</td>' % (
+                esc(x["ann_url"]), esc("申购/限购依据：" + x.get("ann_title", "")), esc(fee_url), esc(fee_link_title), new_html)
             + "</tr>")
+
+        svc_cell = esc(x.get("fee_change_short") or ("%.2f%%" % s_std))
+        fd_rows.append(
+            "<tr>"
+            '<td class="name" style="text-align:left;white-space:nowrap"><b>%s</b> <span class="lv-code-inline">%s</span></td>'
+            '<td data-v="%.2f" style="text-align:left;white-space:nowrap"><b>%.2f%%</b><div class="lv-subline">%s + %s</div></td>'
+            '<td data-v="%.2f" style="text-align:left;white-space:nowrap">%s</td>'
+            '<td style="text-align:left">%s</td>'
+            '<td style="text-align:left">%s</td>'
+            '<td style="text-align:left">%s<div style="margin-top:4px"><a href="%s" target="_blank" rel="noopener">费率依据：%s ↗</a></div></td>'
+            "</tr>" % (
+                esc(x["short"]), esc(x["code"]),
+                (mg or 0) + (cu or 0), (mg or 0) + (cu or 0), mg_txt, cu_txt,
+                s_now, svc_cell,
+                esc(x.get("sub_fee_text") or "—"),
+                esc(x.get("red_fee_text") or "—"),
+                esc(x.get("rebate_text") or "—"), esc(fee_url), esc(x.get("fee_ann_label") or "文件")))
+    fee_detail_html = "".join(fd_rows)
 
     # 公告折叠表（最近 16 条）
     ann_rows_all = []
@@ -501,7 +561,7 @@ __WARN_HTML__
   <th title="最近收盘价 ÷ 严格早于昨收的最近 FSRQ 净值 − 1（与溢价历史曲线同口径）">昨收对齐溢价</th>
   <th>最新净值</th>
   <th title="交易所清算后场内份额与最近一日净增；点击查看份额与新增详情">场内份额 / 日增</th>
-  <th>管+托年费</th><th style="text-align:left">一级申赎与今日官方动态</th>
+  <th title="管理费+托管费合同年费率（2027-01-01 未调整）；一级市场申赎佣金或 LOF 申赎费新规悬停查看">管+托年费</th><th style="text-align:left">一级申赎与今日官方动态</th>
 </tr></thead><tbody>__LISTED_ROWS__</tbody></table></div>
 <p class="lv-sub">点击「场内份额」数字可跳转「场内新增份额」详情；点任意表头可排序（再点一次切换升降序）。场外节假日临时休市时，场内二级市场在非停牌时段仍可正常买卖。</p>
 <details class="fold"><summary>溢价口径说明与宏观参考值（实时修正公式 / 账面静态 / 昨收对齐的区别）</summary>
@@ -510,6 +570,7 @@ __WARN_HTML__
     <li><b>账面静态溢价</b>：现价 ÷ 最新已披露 FSRQ 净值 − 1（未扣昨夜已发生但尚未披露进 FSRQ 的美股涨跌，仅列于副行供对照）。</li>
     <li><b>昨收对齐溢价</b>：昨收价 ÷ 严格早于昨收的最近 FSRQ 净值 − 1，与「溢价走势」页签的历史收盘曲线完全同口径。</li>
     <li><b>期货与汇率参考</b>：ES 期货最新 <b>__ES_PRICE__</b>（较昨结 __ES_CHG__%，__ES_STATE__）；USDCNY <b>__FX_NOW__</b>（__FX_TIME__）。</li>
+    <li><b>2027-01-01 场内费率变化（管托未变，变的是一级申赎佣金 / LOF 申赎费）</b>：4 只 ETF 管理+托管年费仍为 0.75%–0.80%；一级市场申购赎回代办券商佣金上限调整为 <b>不超过 0.3%</b>（博时 513500、华夏 159655、国泰 159612）或 <b>不超过 0.2%</b>（南方 513650，具体以代办券商执行为准），二级市场买卖只付券商交易佣金。<b>易方达 LOF 161125</b> 自 2027-01-01 起<b>场内申购费率不再为 0、调整为与场外一致</b>（A 类人民币 500 万以下 0.30%），且场内 A 类人民币赎回费率与场外一致（个人满 7 天 0%）；二级市场买入 LOF 份额的赎回费新旧衔接切换日见易方达费率公告。</li>
   </ul>
 </details>
 
@@ -520,18 +581,38 @@ __WARN_HTML__
   <select id="lv-f-share"><option value="">全部类别</option><option>A</option><option>C</option><option>D</option><option>E</option></select>
   <button class="lv-btn" id="lv-reset-filter">重置</button>
   <span class="lv-note-inline" id="lv-filter-count"></span>
-  <span class="lv-note-inline">｜悬停「申购限额」标签看完整公告细则</span>
+  <span class="lv-note-inline">｜展开下方「费率调整逐只对照」看全部费率，或悬停「费率 / 限额 / 赎回」</span>
 </div>
 <div class="tablebox"><table class="lv-table" id="lv-t-otc">
 <thead><tr>
   <th>份额 / 代码</th><th>单位净值</th>
-  <th title="管理费率+托管费率+当前销售服务费率（联接基金豁免规则见悬停提示）">管托销年费</th>
+  <th title="主数字＝管理+托管+当前执行销售服务费；副行＝当前执行销售服务费率（带 * 为优惠执行价）。2027-01-01 起直销及持有满一年份额的销售服务费有返还规则，悬停看全文">管托销年费</th>
   <th style="text-align:center">常规申购 / 限额</th><th>定投</th><th>赎回（今日）</th><th style="text-align:left">官方依据</th>
 </tr></thead><tbody id="lv-otc-body">__OTC_ROWS__</tbody></table></div>
-<p class="lv-sub">排序：可申购（含限额）在前，其余按基金公司归组。「常规申购」是公告基线规则，叠加今日境外休市后部分份额当日暂停申赎，已在列中标注。</p>
+<p class="lv-sub">排序：可申购（含限额）在前，其余按基金公司归组。「常规申购」是公告基线规则，叠加今日境外休市后部分份额当日暂停申赎，已在列中标注。「公告 ↗」为申购状态依据，「费率 ↗」为 2027 费率文件依据。</p>
+
+<details class="fold"><summary>2027-01-01 费率调整逐只对照（7 只份额销服费降至 0.20%，个人满 7 天赎回免费；点击展开）</summary>
+  <div class="lv-sub" style="margin:4px 0 8px">
+    依据各公司 2026-12-26~31 发布的修订公告及 <b>2027-01-01 生效</b>的基金合同、招募说明书（更新）、产品资料概要逐份核读（核对日 __FEE_CHECKED_DATE__）。
+    <b>管理费与托管费合同费率本轮全部未变</b>；主要变化是：① 7 只份额合同销售服务费降到 0.20%（6 只 C 类 + 天弘 D，博时 E 保持合同 0.10%、优惠价 0.01% 延续）；
+    ② 直销渠道免申购费，A 类其他代销申购费进入指数型 0.3% 上限档（各家分档见表）；③ <b>个人投资者持有满 7 天赎回费率普遍降为 0%</b>（原 A 类 7 日–2 年 0.50%、天弘 A 7–180 天 0.50%、天弘 D 7–30 天 1.00% 等均下调）。
+  </div>
+  <div class="tablebox"><table class="lv-table wrap-cells" style="min-width:1100px" title="单元格内 0.60 + 0.20 等数字依次为「管理费 + 托管费」">
+  <thead><tr>
+    <th style="text-align:left">份额 / 代码</th><th style="text-align:left" title="加粗为管托合计，下方小字为「管理费 + 托管费」">管+托</th><th style="text-align:left">销售服务费变化</th>
+    <th style="text-align:left;min-width:180px">申购费（现行）</th><th style="text-align:left;min-width:230px">赎回费（个人为主，含存量衔接）</th>
+    <th style="text-align:left;min-width:250px">返还与豁免要点 / 依据</th>
+  </tr></thead><tbody>__FEE_DETAIL_ROWS__</tbody></table></div>
+  <p class="lv-sub" style="margin-top:6px">
+    <b>口径提醒</b>：① 净值中销售服务费仍按合同档（或优惠档）每日计提，符合返还条件的部分采用「<b>先收后返</b>」——在赎回或合同终止时随赎回款/清算款返还，返还金额、持有天数与份额明细<b>以登记机构确认数据为准</b>。
+    ② 自 2027-01-01 起赎回费<b>全额计入基金财产</b>；2026-12-31 前买入的存量份额赎回按<b>新旧费率孰低</b>执行（因此持有满 7 天的存量个人份额同样受益；机构新申购份额按新费率表执行）。
+    ③ 产品资料概要中的「基金运作综合费率（年化）」（如 ETF 的 0.76%–0.78%）还包含审计费、信息披露费等按年金额摊算的固定费用，<b>不是管托费率上调</b>，也不在本表管托销口径内。
+  </p>
+</details>
+
 <details class="fold"><summary>场外口径补充说明（费率、联接净值传导、申购状态字段区别）</summary>
   <ul style="font-size:12.5px;margin:6px 0">
-    <li><b>费率列</b>为 F10 合同名义年费（管理 + 托管 + 当前销售服务费）。联接基金投资自家目标 ETF 的部分<b>豁免本层管托费</b>，中报穿透综合费率见「历史研究存档 → 参与率与费率」。</li>
+    <li><b>费率列口径</b>：主数字为「管理 + 托管 + 当前执行销售服务费」；副行「销 X%」为当前执行销售服务费率，带 <code>*</code>（如博时 E 的 0.01%）表示当前为<b>优惠执行价</b>、悬停可见合同档（博时 E 合同档 0.10%）。本轮费率以 <b>2027-01-01 生效的合同/招募书/概要 PDF</b> 核定值为准——天天基金 F10 截至核对日对个别份额存在滞后（如摩根 C 仍显 0.30%、天弘 D 仍显 0.25%）或展示优惠价（博时 E 0.01%），脚本已用 PDF 核定值覆盖并在 <code>fee_f10_diffs</code> 留痕。联接基金投资自家目标 ETF 的部分<b>豁免本层管托费</b>；历史中报穿透综合费率见「历史研究存档」（固定 2026-06-30 存档口径，不回改）。</li>
     <li><b>联接净值与场内溢价的关系</b>：日净值回归显示联接净值与目标 ETF <b>净值</b>相关性约 1.000、与场内价格相关性仅 0.05–0.13，即联接按目标 ETF 净值传导，<b>不直接承担场内二级溢价</b>。</li>
     <li><b>接口状态与节假日暂停</b>：<code>SGZT/SHZT</code> 是常规合同状态（<code>SHZT=开放赎回</code> 不代表节假日不休市），节假日临时暂停申赎以基金公司公告 PDF 为准，本页已叠加公告核对。</li>
     <li>场外份额规模（季报口径）与近 1 月/1 年收益未挤进本表以保持清爽；LOF 场外份额（161125 / 012860）与同代码场内交易份额（161125）分开统计。</li>
@@ -552,7 +633,7 @@ __WARN_HTML__
   <tr><td style="text-align:left">场内价格、成交额、停复牌</td><td style="text-align:left">腾讯行情 <code>qt.gtimg.cn</code>（取交易所行情时间戳）+ 不复权日 K + 公告 PDF</td><td style="text-align:left">盘中实时价带时间戳；历史曲线只用已完成交易日收盘价，不混入盘中价。</td></tr>
   <tr><td style="text-align:left">标普500 点位与汇率</td><td style="text-align:left">SPX 日线（东财 <code>100.SPX</code>，与腾讯 <code>usINX</code> 交叉核对），USDCNY 在岸即期（腾讯）</td><td style="text-align:left">在岸即期汇率与基金估值汇率可能有极小差异。</td></tr>
   <tr><td style="text-align:left">场内份额与新增</td><td style="text-align:left">深交所官方基金规模接口（<code>scsj_fund_jjgm</code>）；沪市用东财日度份额 + 上交所官方 <code>TOT_VOL</code> 逐日核对覆盖</td><td style="text-align:left">均为<b>交易所每日清算后份额</b>。深市直接取官方；沪市最新日期严格截断至上交所已披露清算日并覆盖核对，避免混入盘中未清算数据。</td></tr>
-  <tr><td style="text-align:left">费率与规则</td><td style="text-align:left">天天基金 F10 基本概况 + 基金公司限购/定投/节假日公告 PDF 逐份核读</td><td style="text-align:left">脚本每轮自动检索更晚的限购/恢复公告，若有更新规则出现会在行内给出「新规提醒」链接。</td></tr>
+  <tr><td style="text-align:left">费率与规则</td><td style="text-align:left">基金公司合同/招募说明书（更新）/产品资料概要/费率调整公告 PDF 逐份核读（2027-01-01 生效）+ 天天基金 F10（规模/辅助核对）</td><td style="text-align:left">2027-01-01 批次费率已用官方 PDF 覆盖 F10 滞后值（核对日 __FEE_CHECKED_DATE__）；脚本每轮自动检索更晚的限购/恢复与<b>费率调整</b>公告，若有新规则出现会在行内给出红字「新规提醒 / 费率提醒」链接，提示人工复核基线。</td></tr>
   <tr><td style="text-align:left">第三方抽样比对</td><td style="text-align:left">ibyteai 溢价序列（仅作交叉核对）</td><td style="text-align:left">自算「收盘价 ÷ 严格早于当日的最近 FSRQ 净值」与参考站 513500 近 1 年序列核对：<b>__CC_MATCH__/__CC_TOTAL__ 天一致，最大差 __CC_DIFF__ pp</b>。</td></tr>
   <tr><td style="text-align:left">收录与排除</td><td style="text-align:left">仅收录<b>市值加权纯标普500</b>且普通个人投资者可买的人民币份额：场内 4 ETF + 易方达 LOF（161125），场外 14 只份额（A/C/D/E 类）。<b>不纳入仅限基金投顾渠道申购的 T 类份额</b>（如博时联接 T 031837、天弘FOF T 031530，普通个人账户无法直接申购），同时排除美元份额（币种不同）与标普等权重/标普100/油气/消费/生物科技/信息科技等非纯市值加权指数产品。</td></tr>
   </tbody></table></div>
@@ -564,6 +645,8 @@ __WARN_HTML__
             .replace("__L2_LINE__", l2)
             .replace("__LISTED_ROWS__", "".join(lrows))
             .replace("__OTC_ROWS__", "".join(orows))
+            .replace("__FEE_DETAIL_ROWS__", fee_detail_html)
+            .replace("__FEE_CHECKED_DATE__", esc(fd.get("fee_checked_date") or "2027-01-02"))
             .replace("__ANN_N__", str(len(top_anns)))
             .replace("__ANN_ROWS__", ann_html)
             .replace("__SPX_LAST__", ("%.2f" % spx.get("last_close")) if spx.get("last_close") else "—")

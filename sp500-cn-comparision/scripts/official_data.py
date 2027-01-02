@@ -103,9 +103,10 @@ OTC_SHARES = [
     {"code": "018738", "short": "博时联接E", "share": "E", "family": "博时",
      "full_hint": "博时标普500ETF联接E(人民币)", "target_etf": "513500",
      "rule_status": "暂停申购及定投", "limit_num": 0, "limit_scope": "全部渠道",
-     "rule_detail": "2026-08-19 起 E 类暂停申购、转换转入、定期定额投资（此前 5-08 公告 E 类未暂停，后被 8-19 公告暂停）。",
+     "rule_detail": "2026-08-19 起 E 类暂停申购、转换转入、定期定额投资（此前 5-08 公告 E 类未暂停，后被 8-19 公告暂停）。博时 2026-12-30 公告再次明确自 2027-01-01 起 E 类继续暂停申购、转换转入、定投，赎回与转换转出正常（与既有暂停状态一致）。",
      "sip_rule": "暂停定投", "eff_date": "2026-08-19", "ann_id": "AN202608191828129205",
-     "ann_title": "博时标普500ETF联接基金E类份额暂停申购、转换转入、定期定额投资业务公告"},
+     "ann_title": "博时标普500ETF联接基金E类份额暂停申购、转换转入、定期定额投资业务公告",
+     "extra_url": ann_url("AN202612301833336303")},
     {"code": "031837", "short": "博时联接T", "share": "T", "family": "博时",
      "full_hint": "博时标普500ETF联接T(人民币)", "target_etf": "513500", "advisory_only": True,
      "rule_status": "暂停申购（投顾T类）", "limit_num": 0, "limit_scope": "全部渠道",
@@ -189,6 +190,271 @@ OTC_SHARES = [
 # 只统计普通个人投资者可买的份额：排除仅限基金投顾渠道申购的 T 类（031837、031530），共 14 只场外份额
 OTC_SHARES = [x for x in OTC_SHARES if x.get("share") != "T"]
 
+# ---------------------------------------------------------------- 2027-01-01 费率基线（逐份核读 PDF 原文）
+# 背景：为落实《公开募集证券投资基金销售费用管理规定》及配套《通知》，各公司于 2026-12-26~31 发布修订公告，
+# 新基金合同/招募说明书/产品资料概要自 2027-01-01 起生效（一年过渡期届满）。
+# 为什么不能只信 F10：
+#   1) F10 更新滞后：截至 2027-01-02，019305（摩根C）F10 仍显 0.30%（合同已改 0.20%），022523（天弘D）F10 仍显 0.25%（已改 0.20%）；
+#   2) F10 把「优惠价」当费率展示：018738（博时联接E）F10 显 0.01%，而合同档自 2023 年起始终为 0.10%，
+#      0.01% 是优惠价且未列入博时 12-30 取消优惠公告（16 只）名单，博时官网仍标示优惠后 0.01%。
+# 因此下方同时固化 service_fee_std（合同档）与 service_fee_now（当前执行档，默认等于合同档）；
+# 未来若发布新费率公告，脚本下方「费率新规自动监测」会亮红字提醒人工复核本表，避免被 F10 静默覆盖或漏更。
+FEE_CHECKED_DATE = "2027-01-02"
+FEE_EFF_DATE = "2027-01-01"
+
+_EX_LINK = "联接投自家目标 ETF 部分免征本层管托费。"
+_EX_DIRECT = "直接持股指数基金，单层收管托费。"
+_EX_LOF = "LOF 直接持股（非联接基金），单层收管托费；C 类为同一只基金的 C 份额。"
+_EX_FOF = "QDII-FOF 投资全市场基金，无目标 ETF 管托豁免（底层费用已从净值扣除）。"
+
+_LISTED_COMMON_RED = "ETF 一级市场申赎按交易所及代办券商规则执行；二级市场交易佣金以证券公司实际收取为准（不是二级市场买卖佣金调整）。"
+
+LISTED_FEE_INFO = {
+    "513500": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612251833147773", "fee_ann_label": "费率公告",
+        "fee_note": "管理费 0.60% + 托管费 0.20% 合同费率未变；一级市场申购、赎回代办券商佣金上限自 2027-01-01 起调整为不超过 0.3%。",
+        "sub_fee_text": "ETF 一级申购通过申购赎回代理券商办理，佣金不超过 0.3%（2027-01-01 起）；二级市场买入按券商交易佣金。",
+        "red_fee_text": "ETF 一级赎回代办券商佣金不超过 0.3%（2027-01-01 起，具体标准以代办券商规则为准）；二级市场卖出按券商交易佣金。",
+        "rebate_text": _EX_DIRECT + "业绩比较基准仅规范表述，要素与权重未实质变更。",
+    },
+    "513650": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612281833233280", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.60% + 托管费 0.15% 合同费率未变；2026-12 更新概要载明申购、赎回代理券商佣金标准不超过 0.2%。",
+        "sub_fee_text": "ETF 一级申购代理券商佣金不超过 0.2%（2026-12 更新概要）；二级市场买入按券商交易佣金。",
+        "red_fee_text": "ETF 一级赎回代理券商佣金不超过 0.2%（2026-12 更新概要）；二级市场卖出按券商交易佣金。",
+        "rebate_text": _EX_DIRECT + "概要中「运作综合费率（年化）0.76%」含审计费、信息披露费等固定费用摊算，非管托费率上调。",
+    },
+    "159655": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612301833396861", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.60% + 托管费 0.15% 合同费率未变；一级市场申购赎回代理机构佣金上限不超过 0.3%。",
+        "sub_fee_text": "ETF 一级申购代理机构佣金不超过 0.3%（2026-12-30 编制概要）；二级市场买入按券商交易佣金。",
+        "red_fee_text": "ETF 一级赎回代理机构佣金不超过 0.3%；二级市场卖出按券商交易佣金。",
+        "rebate_text": _EX_DIRECT + "概要中「运作综合费率（年化）0.76%」含审计费、信披费摊算，非管托费率上调。",
+    },
+    "159612": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612311833523434", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.60% + 托管费 0.15% 合同费率未变；一级市场申赎代理券商佣金上限不超过 0.30%（含交易所、登记机构费用）。",
+        "sub_fee_text": "ETF 一级申购代理券商佣金不超过 0.30%（含交易所、登记机构相关费用）；二级市场买入按券商交易佣金。",
+        "red_fee_text": "ETF 一级赎回代理券商佣金不超过 0.30%（含交易所、登记机构相关费用）；二级市场卖出按券商交易佣金。",
+        "rebate_text": _EX_DIRECT + "概要中「运作综合费率（年化）0.78%」含审计费、信披费摊算，非管托费率上调。",
+    },
+    "161125": {
+        "mgmt_fee": 0.80, "cust_fee": 0.20, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612281833225396", "fee_ann_label": "费率公告",
+        "fee_note": "管理费 0.80% + 托管费 0.20% 不变；2027-01-01 起场内申购费率不再执行 0，调整为与场外一致（易方达费率公告（二）第 3 款及附件一）。",
+        "sub_fee_text": "自 2027-01-01 起场内 A 类人民币申购费率与场外一致：M<500 万元 0.30%、M≥500 万元 1000 元/笔（原场内申购费率为 0 的 LOF 同步调整；按通过其他销售机构场内申购口径）。",
+        "red_fee_text": "场内、场外 A 类人民币赎回费率相同：个人持有 0–6 天 1.50%、≥7 天 0.00%（机构 7–29 天 1.00%、30–179 天 0.50%、≥180 天 0%）。二级市场买入 LOF 份额按公告以 2027-01-04（T+1 确认）/ 2027-01-05（T+2 确认）为界适用新旧孰低或新费率。",
+        "rebate_text": _EX_LOF + "二级市场买入后赎回才涉及上述赎回费；二级市场卖出只收券商交易佣金。",
+    },
+}
+
+OTC_FEE_INFO = {
+    "017641": {
+        "mgmt_fee": 0.50, "cust_fee": 0.15, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612311833444289", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.50%、托管费 0.15%、A 类销售服务费 0% 均未变；A 类代销申购费上限档位调整为 0.30%，个人赎回满 7 天免赎回费。",
+        "sub_fee_text": "代销机构 M<1000 万元 0.30%、M≥1000 万元 1000 元/笔；通过基金管理人（直销）申购不收取申购费。",
+        "red_fee_text": "个人持有 7 日以内 1.5%、≥7 日 0%（非个人 7–30 日 1%、30–180 日 0.5%、≥180 日 0%）；2027 前申购存量份额按新旧赎回费率孰低。",
+        "rebate_text": "A 类不收销售服务费；" + _EX_DIRECT,
+    },
+    "019305": {
+        "mgmt_fee": 0.50, "cust_fee": 0.15, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202612311833444292", "fee_ann_label": "概要PDF",
+        "fee_note": "C 类销售服务费合同费率 0.30% → 0.20%（2027-01-01 起），并自 2027-01-01 起取消旗下销售服务费费率优惠活动（摩根 12-31 公告）。天天基金 F10 曾滞后显示 0.30%，本页以 12-31 送出概要与更新招募书 0.20% 为准。",
+        "sub_fee_text": "C 类不收取申购费（0%）。",
+        "red_fee_text": "个人持有 7 日以内 1.5%、≥7 日 0%（非个人 7–30 日 1%、30–180 日 0.5%、≥180 日 0%）；2027 前申购存量份额按新旧赎回费率孰低。",
+        "rebate_text": "销服费先收后返：直销自 2027-01-01 起计提部分于赎回或合同终止时返还；代销自 2027-01-01 起且持续持有超过一年（365 天）后继续计提的部分返还（招募书口径）。" + _EX_DIRECT,
+    },
+    "050025": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612291833274812", "fee_ann_label": "招募书",
+        "fee_note": "管理费 0.60%、托管费 0.20%、A 类销服费 0% 不变；A 类代销申购费上限调至 0.30% 档，个人赎回满 7 天免费（原 A 类 7 日–2 年 0.50% 等下调）。",
+        "sub_fee_text": "其他销售机构 M<500 万元 0.30%、M≥500 万元 1000 元/笔；直销渠道（含销售子公司）申购不收申购费。",
+        "red_fee_text": "个人持有 <7 日 1.50%、≥7 日 0.00%（机构 7–30 日 1.00%、30–180 日 0.50%、≥180 日 0.00%）；2027-01-01 前申购存量按新旧费率孰低。原赎回费优惠活动 2026-12-31 结束，赎回费全额计入基金财产。",
+        "rebate_text": "A 类不收销售服务费；" + _EX_LINK,
+    },
+    "006075": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202612291833274812", "fee_ann_label": "招募书",
+        "fee_note": "C 类销售服务费合同费率 0.35% → 0.20%（2027-01-01 起新合同及招募书）；管理费 0.60%、托管费 0.20% 不变。",
+        "sub_fee_text": "C 类不收取申购费（0%）。",
+        "red_fee_text": "个人持有 <7 日 1.50%、≥7 日 0.00%（机构 7–30 日 1.00%、30–180 日 0.50%、≥180 日 0.00%）；存量份额赎回按新旧费率孰低。",
+        "rebate_text": "销服费先收后返：直销保有份额自 2027-01-01 起计提部分返还；其他销售机构持续持有超过 365 天的部分（01-01 前已满一年的自 01-01 起计提部分）返还。" + _EX_LINK,
+    },
+    "018738": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.10, "service_fee_now": 0.01,
+        "fee_ann_url": "https://www.bosera.com/fund/018738.html", "fee_ann_label": "官网费率",
+        "fee_note": "合同档销售服务费始终为 0.10%；0.01% 是 2023-07-03 起的费率优惠（非合同费率）。博时 12-30《取消销售服务费率优惠的公告》仅列 16 只债券/红利 C 类份额，不含本 E 类；2027-01-02 博时官网费率页仍注明「原 0.10% 折后 0.01%」，F10 亦显示 0.01%。故当前执行档按 0.01% 列示（合计 0.81%），合同名义档为 0.10%（合同合计 0.90%），优惠后续去留以博时另行公告为准。",
+        "sub_fee_text": "E 类不收取申购费（0%）；自 2027-01-01 起继续暂停申购（基线自 2026-08-19 已暂停），存量可正常赎回。",
+        "red_fee_text": "个人持有 N<7 天 1.50%、N≥7 天 0.00%（机构 N<7 天 1.50%、7–30 天 1.00%、30 天–6 个月 0.50%、≥6 个月 0%，见博时官网实时费率表）；存量按新旧孰低。",
+        "rebate_text": "销服费返还：直销保有份额自 2027-01-01 起计提部分全额返还；其他销售机构持续持有超过 365 天后继续计提的部分返还。" + _EX_LINK,
+    },
+    "161125": {
+        "mgmt_fee": 0.80, "cust_fee": 0.20, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612301833405892", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.80%、托管费 0.20%、A 类销服费 0% 不变；A 类场外代销申购费上限调至 0.30% 档，个人赎回满 7 天免费。",
+        "sub_fee_text": "其他销售机构场外申购 A 类人民币 M<500 万元 0.30%、M≥500 万元 1000 元/笔；通过基金管理人或其基金销售子公司场外申购不收申购费（场内申购规则见场内行说明）。",
+        "red_fee_text": "个人持有 0–6 天 1.50%、≥7 天 0.00%（机构 7–29 天 1.00%、30–179 天 0.50%、≥180 天 0%）；2026-12-31 前申购存量按新旧费率孰低。",
+        "rebate_text": "A 类不收销售服务费；" + _EX_LOF,
+    },
+    "012860": {
+        "mgmt_fee": 0.80, "cust_fee": 0.20, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202612281833225396", "fee_ann_label": "费率公告",
+        "fee_note": "C 类销售服务费合同费率 0.35% → 0.20%（易方达 12-29 费率公告对照表第 124 项明示）；管理费 0.80%、托管费 0.20% 不变。",
+        "sub_fee_text": "C 类不收取申购费（0%）。",
+        "red_fee_text": "个人持有 0–6 天 1.50%、≥7 天 0.00%（机构 7–29 天 1.00%、30–179 天 0.50%、≥180 天 0%）；2026-12-31 前申购存量按新旧费率孰低。",
+        "rebate_text": "销服费返还：通过基金管理人或其基金销售子公司投资计提的销服费、其他销售机构持续持有超过一年（365 天）后继续计提的销服费，按规定在赎回或合同终止时返还（转换转出时划转至转入基金）。" + _EX_LOF,
+    },
+    "007721": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202701011833546652", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.60%、托管费 0.20%、A 类销服费 0% 不变；A 类代销申购费由 1.00% 档降至 0.30% 档，个人赎回满 7 天免费（原 7–180 天 0.50%、180–365 天 0.25%）。",
+        "sub_fee_text": "其他销售机构 M<500 万元 0.30%、M≥500 万元 1000 元/笔；通过基金管理人（直销）申购不收取申购费。",
+        "red_fee_text": "个人 N<7 天 1.50%、≥7 天 0%（机构 7–30 天 1.00%、30–180 天 0.50%、≥180 天 0%）；2027-01-01 前投资存量按原费率与调整后的孰低收取。",
+        "rebate_text": "A 类不收销售服务费；" + _EX_FOF + "天弘公告明确本次涉及修订销售费率的存量基金自 2027-01-01 起取消原销售服务费、赎回费费率优惠。",
+    },
+    "007722": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202701011833546651", "fee_ann_label": "概要PDF",
+        "fee_note": "C 类销售服务费合同费率 0.25% → 0.20%（2027-01-01 生效招募书及 01-01 送出概要均为 0.20%，旧概要与旧合同为 0.25%）；管理 0.60%、托管 0.20% 不变。",
+        "sub_fee_text": "C 类不收取申购费（0%）。",
+        "red_fee_text": "个人 N<7 天 1.50%、N≥7 天 0%（C 类原满 7 天已为 0%；机构 7–30 天 1.00%、30–180 天 0.50%、≥180 天 0%）；存量按新旧孰低。",
+        "rebate_text": "销服费先收后返：直销自 2027-01-01 起计提部分、其他销售机构持续持有超 365 天后继续计提部分（01-01 前已满一年的自 01-01 起）在赎回或合同终止时返还。" + _EX_FOF,
+    },
+    "022523": {
+        "mgmt_fee": 0.60, "cust_fee": 0.20, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202701011833546650", "fee_ann_label": "概要PDF",
+        "fee_note": "D 类销售服务费合同费率 0.25% → 0.20%（2027-01-01 生效招募书及 01-01 送出概要均为 0.20%；天天基金 F10 截至 2027-01-02 仍滞后显示 0.25%，本页已按 PDF 覆盖）；管理 0.60%、托管 0.20% 不变。",
+        "sub_fee_text": "D 类不收取申购费（0%）。",
+        "red_fee_text": "个人 N<7 天 1.50%、N≥7 天 0%（原 D 类 7–30 天 1.00% 降至 0%；机构 7–30 天 1.00%、30–180 天 0.50%、≥180 天 0%）；存量按新旧费率孰低。",
+        "rebate_text": "销服费先收后返：直销自 2027-01-01 起计提部分、其他销售机构持续持有超 365 天后继续计提部分（01-01 前已满一年的自 01-01 起）在赎回或合同终止时返还。" + _EX_FOF,
+    },
+    "018064": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202612311833437952", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.60%、托管费 0.15%、A 类销服费 0% 不变；A 类其他代销申购费降至 0.30% 档，个人赎回满 7 天免费。",
+        "sub_fee_text": "除华夏财富外的其他代销机构 M<1000 万元 0.30%、M≥1000 万元 1000 元/笔；通过基金管理人直销机构或华夏财富（销售子公司）申购不收前后端申购费。",
+        "red_fee_text": "个人 N<7 天 1.50%、N≥7 天 0.00%（机构 7–30 天 1.00%、30–180 天 0.50%、≥180 天 0%）；2027 前认购/申购存量按新旧赎回费率孰低。赎回费全额计入基金财产。",
+        "rebate_text": "A 类不收销售服务费；" + _EX_LINK,
+    },
+    "018065": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202612311833437951", "fee_ann_label": "概要PDF",
+        "fee_note": "C 类销售服务费合同费率 0.30% → 0.20%（12-31 送出概要与 12-29 招募书均为 0.20%）；管理 0.60%、托管 0.15% 不变。概要注④明确该费率为最新合同费率、不含费率优惠。",
+        "sub_fee_text": "C 类不收取申购费（0%）。",
+        "red_fee_text": "个人 N<7 天 1.50%、N≥7 天 0.00%（机构 7–30 天 1.00%、30–180 天 0.50%、≥180 天 0%）；存量份额按新旧赎回费率孰低。",
+        "rebate_text": "销服费返还：通过基金管理人直销机构或华夏财富持有的份额计提销服费按合同/公告规则返还；其他代销机构持续持有超一年（365 天）后继续计提部分于赎回或合同终止时返还。" + _EX_LINK,
+    },
+    "017028": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.0,
+        "fee_ann_id": "AN202701011833545740", "fee_ann_label": "概要PDF",
+        "fee_note": "管理费 0.60%、托管费 0.15%、A 类销服费 0% 不变；A 类代销申购费调至 0.30% 上限分档（100 万以上固定 100 元/笔为 2027 招募书原文），个人赎回满 7 天免费。",
+        "sub_fee_text": "其他销售机构 M<50 万元 0.30%、50 万元≤M<100 万元 0.20%、M≥100 万元按笔收取 100 元/笔（招募书 2027 年第一号原文）；直销机构申购不支付申购费。",
+        "red_fee_text": "个人 N<7 日 1.50%、N≥7 日 0.00%（机构 7–30 日 1.00%、30–180 日 0.50%、≥180 日 0.00%）；2026-12-31 及之前申购存量赎回按本次修订前后费率较低值收取，赎回费全额计入基金财产。",
+        "rebate_text": "A 类不收销售服务费；" + _EX_LINK,
+    },
+    "017030": {
+        "mgmt_fee": 0.60, "cust_fee": 0.15, "service_fee_std": 0.20,
+        "fee_ann_id": "AN202701011833546098", "fee_ann_label": "概要PDF",
+        "fee_note": "C 类销售服务费合同费率 0.30% → 0.20%（01-01 送出概要与 2027 第一号招募书均为 0.20%）；管理 0.60%、托管 0.15% 不变。",
+        "sub_fee_text": "C 类不收取申购费（0%）。",
+        "red_fee_text": "个人 N<7 日 1.50%、N≥7 日 0.00%（机构 7–30 日 1.00%、30–180 日 0.50%、≥180 日 0.00%）；存量份额赎回按新旧费率较低值收取。",
+        "rebate_text": "销服费先收后返：直销机构计提的销服费、其他销售机构持续持有超一年（365 天）后继续计提的销服费，在赎回或合同终止时随赎回款（或清算款）一并返还。" + _EX_LINK,
+    },
+}
+
+
+SVC_CHANGE_SHORT = {
+    "017641": "0%（不变）", "019305": "0.30% → 0.20%", "050025": "0%（不变）",
+    "006075": "0.35% → 0.20%", "018738": "合同 0.10% / 优惠执行 0.01%",
+    "161125": "0%（不变）", "012860": "0.35% → 0.20%",
+    "007721": "0%（不变）", "007722": "0.25% → 0.20%", "022523": "0.25% → 0.20%",
+    "018064": "0%（不变）", "018065": "0.30% → 0.20%",
+    "017028": "0%（不变）", "017030": "0.30% → 0.20%",
+}
+
+
+def build_fee_fields(f10_before, code, kind):
+    """用官方 PDF 核定的费率基线覆盖 F10 滞后值/优惠价混用值，返回应合并进输出行的费率字段与差异说明。"""
+    info = (LISTED_FEE_INFO if kind == "listed" else OTC_FEE_INFO).get(code)
+    if not info:
+        return {}, None
+    mg = info["mgmt_fee"]
+    cu = info["cust_fee"]
+    s_std = info["service_fee_std"]
+    s_now = info.get("service_fee_now", s_std)
+    f10_diffs = []
+    for key, ref in (("mgmt_fee", mg), ("cust_fee", cu), ("service_fee", s_std)):
+        fv = (f10_before or {}).get(key)
+        # ETF 无销服费，F10 常返回 None，与合同档 0.0 视为一致
+        if fv is None and key == "service_fee" and ref == 0.0:
+            continue
+        if fv is None or abs(fv - ref) > 1e-9:
+            f10_diffs.append("%s(%s)%s F10=%s vs PDF核定=%s" % (code, kind, key, fv, ref))
+    fields = {
+        "mgmt_fee": mg, "cust_fee": cu,
+        "service_fee": s_std,
+        "service_fee_std": s_std,
+        "service_fee_now": s_now,
+        "fee_std_total": round(mg + cu + s_std, 4),
+        "fee_now_total": round(mg + cu + s_now, 4),
+        "fee_change_short": (SVC_CHANGE_SHORT.get(code, "") if kind == "otc" else "管托不变"),
+        "fee_eff_date": FEE_EFF_DATE,
+        "fee_checked_date": FEE_CHECKED_DATE,
+        "fee_ann_url": info.get("fee_ann_url") or ann_url(info["fee_ann_id"]),
+        "fee_ann_label": info.get("fee_ann_label") or "费率文件",
+        "fee_note": info["fee_note"],
+        "sub_fee_text": info["sub_fee_text"],
+        "red_fee_text": info["red_fee_text"],
+        "rebate_text": info["rebate_text"],
+    }
+    return fields, ("; ".join(f10_diffs) if f10_diffs else None)
+
+
+# 未来费率调整公告自动监测（已核读 2027 批次已在 KNOWN_RULE_IDS 与 FEE_EFF_DATE 日期边界内排除）
+FEE_RULE_TITLE = re.compile(
+    r"(调整|下调|降低|调低)[^。]{0,20}(管理费率|托管费率|销售服务费率|销售服务费|管理费用|托管费用|销售费用|费率标准|费率)"
+    r"|(管理费率|托管费率|销售服务费率|销售服务费)[^。]{0,12}(调整|下调|降低|调低|变更)"
+    r"|取消[^。]{0,15}销售服务费[^。]{0,10}优惠")
+FEE_RULE_NOISE = re.compile(
+    r"节假日|休市|系统|停机|维护|升级|银行卡|港股通|季度报告|年度报告|中期报告|基金经理|高级管理人员|"
+    r"风险提示|停牌|复牌|费率优惠及停止|平台.*优惠|转换补差")
+
+
+def find_new_fee_candidates(jjgg_items, since_date, code):
+    """筛出晚于费率基线生效日的费率调整公告候选（宁可在「旗下部分基金」泛公告上提醒人工核读，不漏报真降费/涨价）。"""
+    out = []
+    for a in jjgg_items or []:
+        if a["id"] in KNOWN_RULE_IDS or a["date"] < since_date:
+            continue
+        t = a["title"]
+        if FEE_RULE_NOISE.search(t) or not FEE_RULE_TITLE.search(t):
+            continue
+        # 排除仅针对非本跟踪方向的明显无关行业/主题基金专属公告
+        if "标普" not in t and "旗下" not in t and "部分基金" not in t:
+            continue
+        out.append(a)
+        if len(out) >= 2:
+            break
+    return out
+
+
+def verify_fee_candidates(cands):
+    out = []
+    for a in cands:
+        pdf = cached_pdf(a["id"])
+        ptxt = re.sub(r"\s+", "", pdf.get("text") or "")
+        if ptxt and "标普" in a["title"] and "标普" not in ptxt:
+            continue
+        out.append({"date": a["date"], "title": a["title"], "url": a["url"],
+                    "id": a["id"], "kind": "fee", "snippet": ""})
+    return out
+
+
 ALL_OTC_BY_CODE = {x["code"]: x for x in OTC_SHARES}
 LISTED_BY_CODE = {x["code"]: x for x in LISTED}
 ALL_META_CODES = list(dict.fromkeys([x["code"] for x in LISTED] + [x["code"] for x in OTC_SHARES]))
@@ -202,7 +468,11 @@ KNOWN_RULE_IDS = {
     "AN202609011828844257", "AN202511301832171556", "AN202611301832171556",
     "AN202511221785999863", "AN202510171763661096", "AN202607241827315718",
     "AN202512301811048823", "AN202605291822984235", "AN202604071821035242",
-    "AN202603311820889170",
+    "AN202603311820889170", "AN202612301833336303",
+    # 2027-01-01 销售费用/合同修订批次（已逐份核读并落入下方 FEE 基线，不再重复标红「新规提醒」）
+    "AN202612251833147773", "AN202612281833233600", "AN202612281833241426",
+    "AN202612301833395632", "AN202612281833225396", "AN202612281833230142",
+    "AN202612311833420754", "AN202612281833229290", "AN202612281833241954",
 }
 
 RULE_NOISE = re.compile(
@@ -969,6 +1239,8 @@ def main():
     F10_KEYS = ("mgmt_fee", "cust_fee", "service_fee", "scale_yi", "scale_date", "est_date",
                 "manager", "company", "benchmark", "target_index", "fund_type")
     warnings = []
+    fee_f10_diffs = []
+    fee_new_notices_all = []
 
     def fill_f10_from_prev(f10, prev_row, code):
         if not prev_row:
@@ -1226,7 +1498,12 @@ def main():
         lrows = lsjz_map.get(c, [])
         sgzt = lrows[0]["sgzt"] if lrows else prev_r.get("sgzt")
         shzt = lrows[0]["shzt"] if lrows else prev_r.get("shzt")
-        f10 = fill_f10_from_prev(f10_map.get(c, {}), prev_r, c)
+        f10 = fill_f10_from_prev(dict(f10_map.get(c, {})), prev_r, c)
+        fee_f, fdiff = build_fee_fields(f10, c, "listed")
+        if fdiff:
+            fee_f10_diffs.append(fdiff)
+        listed_fee_notices = verify_fee_candidates(find_new_fee_candidates(jjgg_by_code.get(c, []), FEE_EFF_DATE, c))
+        fee_new_notices_all.extend([{**n, "code": c} for n in listed_fee_notices])
 
         # 实时修正（对齐最近已收盘美股现货 SPX + 汇率）
         prior_spx_ds = sorted(d for d in spx_daily if (last_nav_date and d <= last_nav_date))
@@ -1336,6 +1613,7 @@ def main():
             "r_fx_pct": round(r_fx * 100, 3) if r_fx is not None else None,
             "ret_1m": ret_1m, "ret_1y": ret_1y,
             **f10,
+            **fee_f, "fee_new_notices": listed_fee_notices,
         })
 
     # 为每只场内计算最新价相对「实时修正溢价」与「昨收对齐溢价」
@@ -1358,7 +1636,10 @@ def main():
         lrows = lsjz_map.get(c, [])
         sgzt = lrows[0]["sgzt"] if lrows else prev_r.get("sgzt")
         shzt = lrows[0]["shzt"] if lrows else prev_r.get("shzt")
-        f10 = fill_f10_from_prev(f10_map.get(c, {}), prev_r, c)
+        f10 = fill_f10_from_prev(dict(f10_map.get(c, {})), prev_r, c)
+        fee_f, fdiff = build_fee_fields(f10, c, "otc")
+        if fdiff:
+            fee_f10_diffs.append(fdiff)
 
         # 核对最新业务规则公告：抓该基金自身 JJGG 前 60 条（已在 jjgg_by_code 拉前 100 条）
         new_notices = []
@@ -1393,12 +1674,15 @@ def main():
             new_notices.append(notice)
             new_rule_notices_all.append({**notice, "code": c})
 
-        mgmt = f10.get("mgmt_fee")
-        cust = f10.get("cust_fee")
-        svc = f10.get("service_fee")
-        fee_total_shown = None
-        if mgmt is not None and cust is not None:
-            fee_total_shown = round(mgmt + cust + (svc if svc is not None else 0.0), 2)
+        # 费率新规监测：基线生效日之后出现的新费率调整公告，叠加进行内「新规提醒」
+        fee_new_notices = verify_fee_candidates(find_new_fee_candidates(jjgg_by_code.get(c, []), FEE_EFF_DATE, c))
+        fee_new_notices_all.extend([{**n, "code": c} for n in fee_new_notices])
+        have_ids = {n["id"] for n in new_notices}
+        for n in fee_new_notices:
+            if n["id"] not in have_ids:
+                new_notices.append(n)
+                have_ids.add(n["id"])
+        new_notices.sort(key=lambda z: (z.get("date") or "", z.get("id") or ""), reverse=True)
 
         # 成立以来收益（累计净值）
         ret_inc = None
@@ -1433,12 +1717,11 @@ def main():
             "sgzt": sgzt, "shzt": shzt,
             "ret_1m": window_return(acc, 30), "ret_1y": window_return(acc, 365), "ret_inc": ret_inc,
             **f10,
-            "service_fee_std": (svc if svc is not None else 0.0),
-            "service_fee_now": (svc if svc is not None else 0.0),
+            **fee_f,
             "holiday_sources": holiday_sources,
-            "fee_now_total": fee_total_shown,
             "today_holiday_note": today_holiday_note,
             "holiday_resume": (ht or {}).get("resume"),
+            "fee_new_notices": fee_new_notices,
             "new_rule_notices": new_notices[:3],
         })
 
@@ -1538,6 +1821,9 @@ def main():
         "listed": listed_out, "otc": otc_out, "history": history, "shares": shares,
         "cross_check": cross_check, "err_examples": err_examples,
         "new_rule_notices_count": len(new_rule_notices_all),
+        "fee_checked_date": FEE_CHECKED_DATE,
+        "fee_f10_diffs": fee_f10_diffs,
+        "fee_new_notices_count": len(fee_new_notices_all),
         "warnings": warnings[:20],
     }
     content_hash = hashlib.sha256(json.dumps(payload_core, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
